@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "HPixel — A smart, fine-grained reactive frontend language with brace syntax and scoped CSS.",
   "license": "MIT",
+  "homepage": "https://github.com/HarshitBavaliya/hpixel#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HarshitBavaliya/hpixel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HarshitBavaliya/hpixel/issues"
+  },
   "keywords": [
     "hpixel",
     "frontend-language",
@@ -26,8 +34,8 @@
     "./vite": "./dist/vite-plugin.js"
   },
   "bin": {
-    "hpixel": "./dist/cli.js",
-    "hp": "./dist/cli.js"
+    "hpixel": "dist/cli.js",
+    "hp": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc",
