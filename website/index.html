@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#312e81">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="canonical" href="https://hpixel.hp-square.com/">
+  <meta name="description" content="HPixel v0.1.0 is an open-source, zero-VDOM frontend programming language with brace UI syntax, fine-grained signals, scoped CSS, client router, global stores, gradual types, LSP, SSG, and GujaratiLang fullstack integration.">
+  <meta name="keywords" content="HPixel, frontend programming language, reactive signals, zero virtual dom, scoped css, harshit bavaliya, gujaratilang">
+  <meta name="author" content="Harshit Bavaliya">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hpixel.hp-square.com/">
+  <meta property="og:site_name" content="HPixel">
+  <meta property="og:title" content="HPixel v0.1.0 — Smart Fine-Grained Frontend Language (.hp)">
+  <meta property="og:description" content="Write reactive components, scoped CSS, client routing, and global stores in clean brace syntax — compiled to zero-VDOM JavaScript.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HPixel v0.1.0 — Smart Fine-Grained Frontend Language">
+  <meta name="twitter:description" content="Fine-grained signals, brace UI, scoped CSS, router, SSG, LSP, and GujaratiLang fullstack bridge.">
+
+  <title>HPixel v0.1.0 — The Smart Frontend Language (.hp)</title>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "HPixel",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, Linux, macOS, Browser",
+        "programmingLanguage": "TypeScript",
+        "url": "https://hpixel.hp-square.com/",
+        "downloadUrl": "https://github.com/HarshitBavaliya/hpixel",
+        "softwareVersion": "0.1.0",
+        "description": "Open-source fine-grained reactive frontend language with brace syntax, scoped CSS, client router, global stores, keyed lists, gradual types, LSP, SSG, and GujaratiLang integration.",
+        "author": {
+          "@type": "Person",
+          "name": "Harshit Bavaliya",
+          "url": "https://github.com/HarshitBavaliya"
+        },
+        "license": "https://github.com/HarshitBavaliya/hpixel/blob/main/LICENSE"
+      },
+      {
+        "@type": "WebSite",
+        "url": "https://hpixel.hp-square.com/",
+        "name": "HPixel",
+        "description": "Official portal, documentation, and interactive browser playground for HPixel."
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f7f2;
+      --paper-card: #ffffff;
+      --surface: #fffefa;
+      --ink: #171923;
+      --muted: #586070;
+      --line: #e2e0d8;
+      --line-subtle: #edece5;
+      --accent: #4338ca;
+      --accent-dark: #312e81;
+      --accent-deep: #1e1b4b;
+      --accent-light: #e0e7ff;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --code: #0f172a;
+      --code-surface: #1e293b;
+      --code-border: #283548;
+      --code-ink: #eef2ff;
+      --serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 9999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 22px 52px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    .shell { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+
+    .announcement-bar {
+      background: linear-gradient(90deg, #1e1b4b, #312e81 50%, #4338ca 80%, #d97706);
+      color: #ffffff;
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .announcement-pill {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .announcement-bar a { color: #fef3c7; text-decoration: underline; text-underline-offset: 3px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(248, 247, 242, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(23, 25, 35, 0.08);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 70px;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 32px; height: 32px; }
+    .version-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-light);
+      color: var(--accent-dark);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: #ffffff !important;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-cta:hover { background: var(--accent-dark); }
+
+    .hero {
+      padding: 64px 0 56px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.4rem, 4.4vw, 3.6rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin: 0 0 18px;
+      color: var(--accent-deep);
+    }
+    .hero-sub {
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin: 0 0 26px;
+      max-width: 560px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #ffffff; box-shadow: var(--shadow-md); }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary { background: var(--paper-card); color: var(--ink); border-color: var(--line); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .install-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .code-card {
+      background: var(--code);
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #162033;
+      border-bottom: 1px solid var(--code-border);
+      color: #94a3b8;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+    }
+    .dots { display: inline-flex; gap: 6px; margin-right: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #10b981; }
+    .code-body {
+      margin: 0;
+      padding: 20px;
+      color: var(--code-ink);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.65;
+      overflow-x: auto;
+    }
+    .code-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 18px;
+      background: #162033;
+      border-top: 1px solid var(--code-border);
+      color: #94a3b8;
+      font-size: 0.78rem;
+    }
+    .code-footer .pill {
+      background: rgba(99, 102, 241, 0.22);
+      color: #c7d2fe;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+    }
+    .copy-btn {
+      padding: 5px 12px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      background: var(--code-surface);
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .copy-btn:hover { background: #334155; color: #ffffff; }
+
+    .c-kw { color: #a5b4fc; font-weight: 600; }
+    .c-fn { color: #fcd34d; }
+    .c-str { color: #6ee7b7; }
+    .c-num { color: #93c5fd; }
+    .c-cmt { color: #64748b; font-style: italic; }
+
+    .stats-band {
+      background: var(--paper-card);
+      border-block: 1px solid var(--line);
+      padding-block: 36px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+    }
+    .stat-card {
+      border-left: 3px solid var(--accent);
+      padding-left: 18px;
+    }
+    .stat-number {
+      font-family: var(--serif);
+      font-size: 2.6rem;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--accent-dark);
+    }
+    .stat-label { font-size: 0.92rem; font-weight: 700; margin-top: 6px; }
+    .stat-desc { font-size: 0.8rem; color: var(--muted); margin: 4px 0 0; }
+
+    section.section { padding: 72px 0; }
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 36px;
+    }
+    .section-head h2 {
+      font-family: var(--serif);
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      line-height: 1.15;
+      margin: 0 0 10px;
+      color: var(--accent-deep);
+    }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
+
+    .playground-section {
+      background: #efede4;
+      border-bottom: 1px solid var(--line);
+    }
+    .playground-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      background: var(--code);
+      border: 1px solid var(--code-border);
+    }
+    .playground-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 460px;
+    }
+    .playground-pane:first-child { border-right: 1px solid var(--code-border); }
+    .playground-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #162033;
+      border-bottom: 1px solid var(--code-border);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+    }
+    .preset-select {
+      background: var(--code-surface);
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .pg-tab {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pg-tab.active { background: #334155; color: #ffffff; }
+    .playground-editor {
+      flex: 1;
+      width: 100%;
+      background: var(--code);
+      color: var(--code-ink);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.6;
+      padding: 16px;
+      border: none;
+      resize: none;
+      outline: none;
+    }
+    .pg-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #0f172a;
+    }
+    .pg-code {
+      flex: 1;
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      display: none;
+    }
+    .pg-status {
+      padding: 8px 16px;
+      background: #162033;
+      border-top: 1px solid var(--code-border);
+      color: #94a3b8;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+    }
+    .pg-status.err { color: #fca5a5; }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .feature-card {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .feature-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-light);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 10px;
+    }
+    .feature-card h3 { margin: 0 0 8px; font-size: 1.12rem; }
+    .feature-card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    .compare-table-wrap {
+      overflow-x: auto;
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+    table.compare {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+    table.compare th, table.compare td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+    table.compare th { background: #f3f2ea; font-weight: 700; }
+    table.compare tr:last-child td { border-bottom: none; }
+    .badge-yes { color: #047857; font-weight: 700; }
+
+    footer {
+      background: var(--accent-deep);
+      color: #c7d2fe;
+      padding: 48px 0;
+    }
+    .footer-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-links { display: flex; gap: 22px; font-weight: 600; font-size: 0.9rem; }
+    .footer-links a:hover { color: #ffffff; }
+
+    @media (max-width: 960px) {
+      .hero-grid, .playground-container, .stats-grid, .feature-grid {
+        grid-template-columns: 1fr;
+      }
+      .playground-pane:first-child { border-right: none; border-bottom: 1px solid var(--code-border); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="announcement-bar">
+    <span class="announcement-pill">v0.1.0 Open Source</span>
+    <span>HPixel is live on GitHub with Zero-VDOM Signals, Keyed Lists, LSP, SSG &amp; GujaratiLang Bridge</span>
+    <a href="https://github.com/HarshitBavaliya/hpixel" target="_blank" rel="noopener">View Repository →</a>
+  </div>
+
+  <header class="topbar">
+    <div class="shell nav">
+      <a href="index.html" class="brand">
+        <img src="favicon.svg" alt="HPixel logo">
+        <span>HPixel</span>
+        <span class="version-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#playground">Playground</a>
+        <a href="#compare">Architecture</a>
+        <a href="docs.html">Docs</a>
+        <a href="history.html">History</a>
+        <a href="https://github.com/HarshitBavaliya/hpixel" target="_blank" rel="noopener">GitHub</a>
+        <a href="#playground" class="nav-cta">Try Live</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <span class="eyebrow">Fine-Grained Frontend Language • .hp</span>
+          <h1>Write reactive UI with braces, zero Virtual DOM.</h1>
+          <p class="hero-sub">
+            HPixel unifies reactive signals, global stores, client routing, scoped CSS, and gradual type checking inside clean <code>.hp</code> files — compiling to surgical DOM updates and optional GujaratiLang fullstack servers.
+          </p>
+          <div class="hero-actions">
+            <a href="#playground" class="btn btn-primary">Launch In-Browser Playground</a>
+            <a href="docs.html" class="btn btn-secondary">Read Documentation</a>
+          </div>
+          <div class="install-pill">
+            <span>$ git clone https://github.com/HarshitBavaliya/hpixel.git</span>
+            <button class="copy-btn" data-copy="git clone https://github.com/HarshitBavaliya/hpixel.git">Copy</button>
+          </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-header">
+            <div><span class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></span>Counter.hp</div>
+            <button class="copy-btn" data-copy-target="hero-snippet">Copy</button>
+          </div>
+          <pre class="code-body" id="hero-snippet"><span class="c-kw">component</span> <span class="c-fn">Counter</span>(step: number = <span class="c-num">1</span>) {
+  <span class="c-kw">state</span> count: number = <span class="c-num">0</span>
+  <span class="c-kw">derived</span> doubled: number = count * <span class="c-num">2</span>
+
+  <span class="c-kw">style</span> {
+    .btn { background: #4338ca; color: white; border-radius: 8px; }
+  }
+
+  <span class="c-kw">view</span> {
+    div.card(transition:fade = <span class="c-num">180</span>) {
+      h2 { <span class="c-str">"Count: {count} (2x = {doubled})"</span> }
+      button.btn(on:click = count += step) { <span class="c-str">"+{step}"</span> }
+    }
+  }
+}</pre>
+          <div class="code-footer">
+            <span class="pill">Zero VDOM • Auto-Scoped CSS</span>
+            <span>Compiles in &lt; 3ms</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-band">
+      <div class="shell stats-grid">
+        <div class="stat-card">
+          <div class="stat-number">0</div>
+          <div class="stat-label">Virtual DOM Overhead</div>
+          <p class="stat-desc">Signals bind directly to exact text nodes &amp; attributes.</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">19 / 19</div>
+          <div class="stat-label">Automated Tests</div>
+          <p class="stat-desc">Lexer, parser, analyzer, CSS scoper, LSP, SSG &amp; runtime.</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">100%</div>
+          <div class="stat-label">Browser Compilable</div>
+          <p class="stat-desc">Pure TypeScript compiler core runs directly inside the browser.</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">v0.1.0</div>
+          <div class="stat-label">Full Ecosystem</div>
+          <p class="stat-desc">Vite plugin, VS Code LSP, formatter, router, stores &amp; GujaratiLang RPC.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section playground-section" id="playground">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Try HPixel right in your browser</h2>
+          <p>Edit real <code>.hp</code> components on the left. HPixel compiles them locally in your browser to fine-grained JavaScript and scoped CSS.</p>
+        </div>
+
+        <div class="playground-container">
+          <div class="playground-pane">
+            <div class="playground-bar">
+              <span><strong>App.hp</strong></span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="pg-preset" class="preset-select">
+                  <option value="counter">Counter &amp; Signals</option>
+                  <option value="router">Router &amp; Global Store</option>
+                  <option value="keyed">Keyed List (by id)</option>
+                  <option value="await">Async Await</option>
+                </select>
+                <button id="pg-fmt" class="copy-btn">Format</button>
+              </div>
+            </div>
+            <textarea id="pg-editor" class="playground-editor" spellcheck="false"></textarea>
+            <div id="pg-status" class="pg-status">Ready</div>
+          </div>
+
+          <div class="playground-pane">
+            <div class="playground-bar">
+              <div style="display:flex;gap:6px;">
+                <button class="pg-tab active" data-tab="preview">Live Preview</button>
+                <button class="pg-tab" data-tab="js">Compiled JS</button>
+                <button class="pg-tab" data-tab="css">Scoped CSS</button>
+              </div>
+              <button id="pg-run" class="copy-btn">Re-run</button>
+            </div>
+            <iframe id="pg-preview" class="pg-frame" sandbox="allow-scripts"></iframe>
+            <pre id="pg-js" class="pg-code"></pre>
+            <pre id="pg-css" class="pg-code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Everything a modern frontend language needs, built in.</h2>
+          <p>No assembling six third-party packages before writing your first route or reactive store.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-tag">Reactivity</span>
+            <h3>Fine-Grained Signals</h3>
+            <p><code>state</code>, <code>derived</code>, and <code>effect</code> track dependencies automatically without <code>.value</code> boilerplate or Virtual DOM diffing.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">UI &amp; Styles</span>
+            <h3>Brace DSL + Scoped CSS</h3>
+            <p>Write clean <code>div.card#hero { ... }</code> trees with deterministic <code>[data-hp-*]</code> style scoping and built-in <code>transition:fade</code> / <code>slide</code>.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Architecture</span>
+            <h3>Global Stores &amp; Router</h3>
+            <p>Built-in <code>store</code> singletons, <code>router</code> with dynamic params (<code>/users/:id</code>), <code>Link</code> navigation, and <code>await</code> async blocks.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Performance</span>
+            <h3>Keyed List Diffing</h3>
+            <p><code>for (item, idx in items by item.id)</code> preserves DOM node identity and updates item/index signals surgically on reorder.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Tooling</span>
+            <h3>Gradual Types, LSP &amp; Formatter</h3>
+            <p>Optional <code>: number</code> / <code>: string</code> type checking, accessibility lints, VS Code IntelliSense via <code>hpixel lsp</code>, and <code>hpixel fmt</code>.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Deployment</span>
+            <h3>SSG, Vite Plugin &amp; GujaratiLang</h3>
+            <p>Pre-render static HTML via <code>--ssg</code>, import <code>.hp</code> in Vite via <code>hpixel/vite</code>, or pair with GujaratiLang via <code>--gj</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compare" style="padding-top:0;">
+      <div class="shell">
+        <div class="section-head">
+          <h2>How HPixel compares</h2>
+          <p>Designed to combine fine-grained signal speed with batteries-included developer ergonomics.</p>
+        </div>
+
+        <div class="compare-table-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>HPixel (.hp)</th>
+                <th>React (JSX)</th>
+                <th>Svelte / Vue</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Fine-grained DOM updates (No VDOM)</td>
+                <td class="badge-yes">Built-in</td>
+                <td>Virtual DOM</td>
+                <td>Compiler / Signals</td>
+              </tr>
+              <tr>
+                <td>Unified brace UI (no closing tag clutter)</td>
+                <td class="badge-yes">Built-in</td>
+                <td>HTML/JSX tags</td>
+                <td>HTML templates</td>
+              </tr>
+              <tr>
+                <td>Scoped CSS + Client Router + Global Stores</td>
+                <td class="badge-yes">All built-in</td>
+                <td>External libraries</td>
+                <td>Router/Store separate</td>
+              </tr>
+              <tr>
+                <td>Gradual static types + A11y diagnostics</td>
+                <td class="badge-yes">Built-in (`hpixel check`)</td>
+                <td>External TypeScript + ESLint</td>
+                <td>External plugins</td>
+              </tr>
+              <tr>
+                <td>GujaratiLang Fullstack RPC Bridge</td>
+                <td class="badge-yes">Native (`--gj`)</td>
+                <td>—</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-grid">
+      <div>
+        <strong style="color:#fff;font-size:1.05rem;">HPixel v0.1.0</strong>
+        <p style="margin:4px 0 0;font-size:0.86rem;">Created by Harshit Bavaliya • MIT License</p>
+      </div>
+      <div class="footer-links">
+        <a href="docs.html">Documentation</a>
+        <a href="history.html">Release History</a>
+        <a href="https://github.com/HarshitBavaliya/hpixel" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://gujaratilang.hp-square.com/" target="_blank" rel="noopener">GujaratiLang</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(btn.getAttribute("data-copy") || "");
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy"), 1200);
+      });
+    });
+    document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const el = document.getElementById(btn.getAttribute("data-copy-target") || "");
+        if (!el) return;
+        await navigator.clipboard.writeText(el.textContent || "");
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy"), 1200);
+      });
+    });
+  </script>
+
+  <script type="module">
+    import { compileVirtualProject, formatHpixelSource } from "./compiler/browser-compiler.js";
+
+    const PRESETS = {
+      counter: `component App(title: string = "HPixel Signal Studio") {
+  state count: number = 0
+  derived doubled: number = count * 2
+
+  style {
+    .card { max-width: 460px; margin: 36px auto; padding: 24px; border-radius: 16px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+    .btn { padding: 9px 16px; border-radius: 8px; border: none; background: #4f46e5; color: white; font-weight: 600; cursor: pointer; margin-right: 8px; }
+  }
+
+  view {
+    div.card(transition:fade = 180) {
+      h2 { "{title}" }
+      p { "Count: {count} (2x = {doubled})" }
+      button.btn(on:click = count += 1) { "Increment" }
+      button.btn(on:click = count = 0) { "Reset" }
+    }
+  }
+}`,
+      router: `store NavStore {
+  state user: string = "Harshit"
+}
+
+component App() {
+  style {
+    .box { max-width: 500px; margin: 32px auto; padding: 22px; border-radius: 14px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+    nav { display: flex; gap: 12px; margin-bottom: 16px; }
+    .lnk { color: #a5b4fc; font-weight: 600; text-decoration: none; }
+    input { padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+  }
+
+  view {
+    div.box {
+      nav {
+        Link.lnk(to = "/") { "Home" }
+        Link.lnk(to = "/users/42") { "User #42" }
+      }
+      router {
+        route "/" {
+          h2 { "Hello, {NavStore.user}!" }
+          input(type = "text", bind:value = NavStore.user)
+        }
+        route "/users/:id" (p) {
+          h2 { "Profile #{p.id}" }
+          p { "Signed in as: {NavStore.user}" }
+        }
+        fallback { p { "404 Not Found" } }
+      }
+    }
+  }
+}`,
+      keyed: `component App() {
+  state rows: array = [{ id: 1, name: "Signals" }, { id: 2, name: "Scoped CSS" }, { id: 3, name: "Keyed Lists" }]
+
+  fn reverseList() {
+    rows = [...rows].reverse()
+  }
+
+  style {
+    .box { max-width: 460px; margin: 32px auto; padding: 22px; border-radius: 14px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: none; background: #4f46e5; color: white; cursor: pointer; }
+  }
+
+  view {
+    div.box {
+      h2 { "Keyed Reconciliation" }
+      ul {
+        for (row, idx in rows by row.id) {
+          li { "#{idx + 1}: {row.name}" }
+        }
+      }
+      button.btn(on:click = reverseList()) { "Reverse Order" }
+    }
+  }
+}`,
+      await: `component App() {
+  resource quote = Promise.resolve({ text: "Zero Virtual DOM, surgical reactivity.", author: "HPixel" })
+
+  style {
+    .box { max-width: 460px; margin: 32px auto; padding: 24px; border-radius: 14px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+  }
+
+  view {
+    div.box {
+      h2 { "Async Await Block" }
+      await (quote) {
+        pending { p { "Loading..." } }
+        then (q) {
+          blockquote { "{q.text}" }
+          p { "— {q.author}" }
+        }
+        error (err) { p { "Error: {err.message}" } }
+      }
+    }
+  }
+}`
+    };
+
+    const editor = document.getElementById("pg-editor");
+    const status = document.getElementById("pg-status");
+    const preview = document.getElementById("pg-preview");
+    const jsOut = document.getElementById("pg-js");
+    const cssOut = document.getElementById("pg-css");
+    const presetSel = document.getElementById("pg-preset");
+
+    function runCompiler() {
+      const t0 = performance.now();
+      try {
+        const bundle = compileVirtualProject({ "App.hp": editor.value }, "App.hp");
+        const ms = (performance.now() - t0).toFixed(1);
+        const warns = bundle.diagnostics.filter((d) => d.severity === "warning");
+        status.className = "pg-status";
+        status.textContent = `Compiled ${bundle.entryComponent} in ${ms}ms (${warns.length} warning(s))`;
+        jsOut.textContent = bundle.js;
+        cssOut.textContent = bundle.css || "/* No component styles */";
+        preview.srcdoc = `<!doctype html><html><body style="margin:0;background:#0f172a;"><div id="app"></div><script type="module">${bundle.js.replace(/<\/script>/g, "<\\/script>")}<\/script></body></html>`;
+      } catch (err) {
+        status.className = "pg-status err";
+        status.textContent = err instanceof Error ? err.message : String(err);
+      }
+    }
+
+    editor.value = PRESETS.counter;
+    runCompiler();
+
+    let timer = null;
+    editor.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(runCompiler, 180);
+    });
+    presetSel.addEventListener("change", () => {
+      editor.value = PRESETS[presetSel.value] || PRESETS.counter;
+      runCompiler();
+    });
+    document.getElementById("pg-fmt").addEventListener("click", () => {
+      editor.value = formatHpixelSource(editor.value);
+      runCompiler();
+    });
+    document.getElementById("pg-run").addEventListener("click", runCompiler);
+
+    document.querySelectorAll(".pg-tab[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pg-tab[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.getAttribute("data-tab");
+        preview.style.display = tab === "preview" ? "block" : "none";
+        jsOut.style.display = tab === "js" ? "block" : "none";
+        cssOut.style.display = tab === "css" ? "block" : "none";
+      });
+    });
+  </script>
+</body>
+</html>

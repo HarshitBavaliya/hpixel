@@ -39,6 +39,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:website": "tsc && node scripts/sync-website.mjs",
     "check": "tsc --noEmit",
     "test": "tsc && node --test dist/test/*.test.js"
   },

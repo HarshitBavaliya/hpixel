@@ -6,7 +6,7 @@ import { startDevServer } from "./dev-server.js";
 import { formatHpixelSource } from "./formatter.js";
 import { writeGujaratiBridge } from "./gj-bridge.js";
 import { startLspStdioServer } from "./lsp.js";
-import { startPlaygroundServer } from "./playground-server.js";
+import { startPlaygroundServer, startWebsiteServer } from "./playground-server.js";
 import { discoverStaticRoutes, writeSsgOutput } from "./ssg.js";
 
 const VERSION = "0.1.0";
@@ -21,6 +21,7 @@ Usage:
   hpixel fmt <file_or_dir> [--check]                 Format .hp source files
   hpixel lsp                                         Start Language Server (stdio)
   hpixel playground [--port <4173>]                  Launch browser-compiled playground
+  hpixel website [--port <4174>]                     Serve the full HPixel website portal
   hpixel create <dir> [--template <name>]            Scaffold project (counter | router | fullstack-gj)
   hpixel init [dir]                                  Create a starter App.hp
   hpixel --version                                   Show version
@@ -177,6 +178,13 @@ function main(): void {
     const portIdx = args.indexOf("--port");
     const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4173;
     startPlaygroundServer(Number.isFinite(port) ? port : 4173);
+    return;
+  }
+
+  if (cmd === "website") {
+    const portIdx = args.indexOf("--port");
+    const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4174;
+    startWebsiteServer(Number.isFinite(port) ? port : 4174);
     return;
   }
 

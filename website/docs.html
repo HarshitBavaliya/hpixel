@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#312e81">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>Documentation — HPixel v0.1.0</title>
+  <meta name="description" content="Complete HPixel v0.1.0 language documentation: components, fine-grained signals, keyed lists, stores, router, async await, gradual types, SSG, Vite plugin, LSP, and GujaratiLang bridge.">
+  <style>
+    :root {
+      --paper: #f8f7f2;
+      --paper-card: #ffffff;
+      --ink: #171923;
+      --muted: #586070;
+      --line: #e2e0d8;
+      --accent: #4338ca;
+      --accent-dark: #312e81;
+      --accent-deep: #1e1b4b;
+      --accent-light: #e0e7ff;
+      --code: #0f172a;
+      --code-ink: #eef2ff;
+      --serif: "Newsreader", Georgia, serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.65; }
+    a { color: inherit; text-decoration: none; }
+    .shell { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(248, 247, 242, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(23, 25, 35, 0.08);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 70px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; }
+    .brand img { width: 32px; height: 32px; }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-weight: 600; color: var(--muted); font-size: 0.92rem; }
+    .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 36px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 92px;
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .sidebar h4 { margin: 0 0 10px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .sidebar a {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .sidebar a:hover { background: var(--accent-light); color: var(--accent-dark); }
+    article.content {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 36px 40px;
+    }
+    article.content h1 {
+      font-family: var(--serif);
+      font-size: 2.5rem;
+      margin: 0 0 10px;
+      color: var(--accent-deep);
+    }
+    article.content h2 {
+      font-family: var(--serif);
+      font-size: 1.65rem;
+      margin: 36px 0 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      color: var(--accent-deep);
+    }
+    pre {
+      background: var(--code);
+      color: var(--code-ink);
+      padding: 16px 20px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+    code { font-family: var(--mono); font-size: 0.9em; }
+    p code, li code { background: #efede4; padding: 2px 6px; border-radius: 6px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav">
+      <a href="index.html" class="brand">
+        <img src="favicon.svg" alt="HPixel logo">
+        <span>HPixel</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#playground">Playground</a>
+        <a href="docs.html" class="active">Docs</a>
+        <a href="history.html">History</a>
+        <a href="https://github.com/HarshitBavaliya/hpixel" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell layout">
+    <aside class="sidebar">
+      <h4>Documentation</h4>
+      <a href="#quickstart">Quick Start &amp; CLI</a>
+      <a href="#components">Components &amp; Props</a>
+      <a href="#signals">Signals &amp; Reactivity</a>
+      <a href="#types">Gradual Types</a>
+      <a href="#view">Brace View &amp; Keyed Loops</a>
+      <a href="#stores">Global Stores</a>
+      <a href="#router">Client Router &amp; Link</a>
+      <a href="#async">Async Resources &amp; Await</a>
+      <a href="#css">Scoped CSS &amp; Transitions</a>
+      <a href="#ecosystem">Vite, SSG, LSP &amp; GujaratiLang</a>
+    </aside>
+
+    <article class="content">
+      <h1>HPixel v0.1.0 Documentation</h1>
+      <p style="color:var(--muted);margin-top:0;">Everything you need to build, typecheck, format, pre-render, and ship <code>.hp</code> applications.</p>
+
+      <h2 id="quickstart">1. Quick Start &amp; CLI</h2>
+      <pre>git clone https://github.com/HarshitBavaliya/hpixel.git
+cd hpixel
+pnpm install &amp;&amp; pnpm run build
+npm link
+
+hpixel create my-app --template router
+hpixel dev my-app/App.hp --port 3000
+hpixel build my-app/App.hp --out dist --ssg --gj</pre>
+      <ul>
+        <li><code>hpixel dev &lt;entry.hp&gt;</code> — Live-reload dev server with SSE and source maps.</li>
+        <li><code>hpixel build &lt;entry.hp&gt; [--ssg] [--gj]</code> — Compiles HTML/JS/CSS, VLQ v3 source maps, optional SSG routes, and GujaratiLang bridge.</li>
+        <li><code>hpixel check &lt;entry.hp&gt;</code> — Runs static, type, and accessibility diagnostics.</li>
+        <li><code>hpixel fmt &lt;path&gt; [--check]</code> — Formats <code>.hp</code> files cleanly while preserving comments.</li>
+        <li><code>hpixel playground</code> — Opens the browser-compiled live playground.</li>
+      </ul>
+
+      <h2 id="components">2. Components &amp; Props</h2>
+      <p>Each <code>.hp</code> file defines components and optional imports. Entry builds mount <code>App</code> (or the last component in the entry file) into <code>#app</code>.</p>
+      <pre>import Badge from "./Badge.hp"
+
+component Card(title: string = "Panel") {
+  view {
+    section.card {
+      h3 { "{title}" }
+      slot {}
+    }
+  }
+}</pre>
+
+      <h2 id="signals">3. Fine-Grained Signals</h2>
+      <p>Use <code>state</code>, <code>derived</code>, <code>effect</code>, and <code>fn</code> without <code>.value</code> or hook rules:</p>
+      <pre>state count: number = 0
+derived doubled: number = count * 2
+
+effect {
+  console.log("Count is now", count)
+}
+
+fn increment(step: number = 1) {
+  count += step
+}</pre>
+
+      <h2 id="types">4. Gradual Static Type Checking</h2>
+      <p>Optional type annotations on props, <code>state</code>, <code>derived</code>, and <code>fn</code> parameters/returns are checked during <code>hpixel check</code> and <code>hpixel build</code> and stripped from emitted JS:</p>
+      <pre>state total: number = 10
+derived label: string = "Total: " + total
+fn add(a: number, b: number): number {
+  return a + b
+}</pre>
+
+      <h2 id="view">5. Brace View DSL &amp; Keyed Loops</h2>
+      <p>Use Emmet-style <code>.class</code> and <code>#id</code> shorthands, <code>on:*</code> events, <code>bind:value</code>/<code>bind:checked</code>, <code>if</code>/<code>else</code>, and keyed <code>for</code> loops (<code>by keyExpr</code>) to preserve DOM node identity:</p>
+      <pre>view {
+  div.panel#main {
+    input(type = "text", bind:value = name)
+    button(on:click = addItem()) { "Add" }
+    ul {
+      for (row, idx in rows by row.id) {
+        li { "{idx + 1}. {row.label}" }
+      }
+    }
+  }
+}</pre>
+
+      <h2 id="stores">6. Global Reactive Stores</h2>
+      <pre>store AppStore {
+  state user: string = "Harshit"
+  derived greeting: string = "Welcome, " + user
+  fn rename(next: string) { user = next }
+}</pre>
+
+      <h2 id="router">7. Built-in Client Router &amp; Link</h2>
+      <pre>nav {
+  Link.nav-link(to = "/") { "Home" }
+  Link.nav-link(to = "/users/42") { "User #42" }
+}
+router {
+  route "/" { h1 { "Home" } }
+  route "/users/:id" (params) { h1 { "User #{params.id}" } }
+  fallback { h2 { "404 — Not found" } }
+}</pre>
+
+      <h2 id="async">8. Async Resources &amp; Await</h2>
+      <pre>resource users = fetch("/api/users").then(r => r.json())
+
+view {
+  await (users) {
+    pending { p { "Loading..." } }
+    then (list) {
+      for (u in list by u.id) { li { "{u.name}" } }
+    }
+    error (err) { p { "Failed: {err.message}" } }
+  }
+}</pre>
+
+      <h2 id="css">9. Scoped CSS &amp; Transitions</h2>
+      <p>CSS inside <code>style { ... }</code> is automatically scoped with <code>[data-hp-*]</code>. Add smooth entry animations using <code>transition:fade = 180</code> or <code>transition:slide = 220</code>.</p>
+
+      <h2 id="ecosystem">10. Vite, SSG, VS Code LSP &amp; GujaratiLang</h2>
+      <ul>
+        <li><strong>Vite Plugin:</strong> Import <code>hpixelPlugin</code> from <code>"hpixel/vite"</code> in <code>vite.config.ts</code>.</li>
+        <li><strong>SSG:</strong> Run <code>hpixel build App.hp --out dist --ssg</code> to pre-render static routes into SEO-friendly HTML.</li>
+        <li><strong>VS Code LSP:</strong> Located in <code>editors/vscode/</code>, powered by <code>hpixel lsp</code> for live diagnostics, completions, hover, definition, and formatting.</li>
+        <li><strong>GujaratiLang Bridge:</strong> Pass <code>--gj</code> to emit <code>server.gj</code>, <code>server-live.gj</code> (<code>ub_serve_multi</code>), and <code>gj-rpc.js</code>.</li>
+      </ul>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# robots.txt for HPixel
+User-agent: *
+Allow: /
+
+Disallow: /tmp/
+Disallow: /.well-known/
+
+Sitemap: https://hpixel.hp-square.com/sitemap.xml

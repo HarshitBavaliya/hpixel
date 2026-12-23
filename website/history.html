@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#312e81">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>Release History — HPixel</title>
+  <meta name="description" content="Release history and roadmap for the HPixel frontend programming language.">
+  <style>
+    :root {
+      --paper: #f8f7f2;
+      --paper-card: #ffffff;
+      --ink: #171923;
+      --muted: #586070;
+      --line: #e2e0d8;
+      --accent: #4338ca;
+      --accent-dark: #312e81;
+      --accent-deep: #1e1b4b;
+      --accent-light: #e0e7ff;
+      --serif: "Newsreader", Georgia, serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.65; }
+    a { color: inherit; text-decoration: none; }
+    .shell { width: min(960px, calc(100% - 48px)); margin-inline: auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(248, 247, 242, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(23, 25, 35, 0.08);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 70px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; }
+    .brand img { width: 32px; height: 32px; }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-weight: 600; color: var(--muted); font-size: 0.92rem; }
+    .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+    main { padding: 48px 0 80px; }
+    h1 { font-family: var(--serif); font-size: 2.6rem; margin: 0 0 8px; color: var(--accent-deep); }
+    .subtitle { color: var(--muted); margin: 0 0 36px; }
+    .release-card {
+      background: var(--paper-card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 1.6rem; color: var(--accent-deep); }
+    ul { margin: 0; padding-left: 20px; }
+    li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav">
+      <a href="index.html" class="brand">
+        <img src="favicon.svg" alt="HPixel logo">
+        <span>HPixel</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#playground">Playground</a>
+        <a href="docs.html">Docs</a>
+        <a href="history.html" class="active">History</a>
+        <a href="https://github.com/HarshitBavaliya/hpixel" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <h1>Release History &amp; Roadmap</h1>
+    <p class="subtitle">Milestones from initial language design to the fullstack HPixel v0.1.0 release.</p>
+
+    <section class="release-card">
+      <span class="pill">v0.1.0 • Current Release (2026-12-23)</span>
+      <h2>Core Language, Zero-VDOM Signals &amp; Full Ecosystem</h2>
+      <ul>
+        <li><strong>Language Core:</strong> Lexer, recursive-descent parser, static/accessibility analyzer, signal rewriter, deterministic CSS scoper, and zero-VDOM reactive runtime.</li>
+        <li><strong>App Architecture:</strong> Multi-file imports, global <code>store</code> singletons, built-in client <code>router</code> + <code>Link</code>, <code>resource</code> + <code>await</code> blocks, and <code>transition:fade</code> / <code>slide</code>.</li>
+        <li><strong>Keyed Lists &amp; Gradual Types:</strong> <code>for (... by keyExpr)</code> DOM-preserving reconciliation and optional <code>: type</code> static checking (<code>HP301</code>–<code>HP304</code>).</li>
+        <li><strong>Developer Tooling:</strong> VLQ v3 Source Maps, Vite plugin (<code>hpixel/vite</code>), lossless formatter (<code>hpixel fmt</code>), JSON-RPC Language Server (<code>hpixel lsp</code>), and VS Code extension.</li>
+        <li><strong>Deployment &amp; Web Portal:</strong> Static Site Generation (<code>--ssg</code>), live GujaratiLang RPC bridge (<code>--gj</code> with <code>server-live.gj</code>), browser-compiled playground, and 19 automated tests.</li>
+      </ul>
+    </section>
+
+    <section class="release-card">
+      <span class="pill">Planned • v0.2.0</span>
+      <h2>Upcoming Focus Areas</h2>
+      <ul>
+        <li><strong>npm &amp; VS Code Marketplace Publishing:</strong> Public <code>npx hpixel</code> CLI release and packaged <code>.vsix</code> extension.</li>
+        <li><strong>Streaming SSR &amp; Islands Hydration:</strong> Partial hydration markers for static-heavy pages.</li>
+        <li><strong>Native GujaratiLang Compiler Backend:</strong> Optional AOT `.gj` compiler target alongside TypeScript.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
