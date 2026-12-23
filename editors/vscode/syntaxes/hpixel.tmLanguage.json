@@ -1,0 +1,122 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "HPixel",
+  "scopeName": "source.hpixel",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#directives" },
+    { "include": "#components" },
+    { "include": "#selectors" },
+    { "include": "#numbers" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.hpixel",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.hpixel",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.hpixel",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "constant.character.escape.hpixel", "match": "\\\\." },
+            {
+              "name": "meta.embedded.expression.hpixel",
+              "begin": "\\{",
+              "end": "\\}",
+              "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.hpixel" } },
+              "endCaptures": { "0": { "name": "punctuation.section.embedded.end.hpixel" } },
+              "patterns": [
+                { "include": "#numbers" },
+                { "include": "#operators" },
+                { "include": "#keywords" }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.hpixel",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            { "name": "constant.character.escape.hpixel", "match": "\\\\." }
+          ]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.hpixel",
+          "match": "\\b(import|from|component|store|state|derived|resource|effect|fn|style|view|router|route|fallback|await|pending|then|error|if|else|for|in|slot|return)\\b"
+        },
+        {
+          "name": "constant.language.hpixel",
+          "match": "\\b(true|false|null|undefined)\\b"
+        },
+        {
+          "name": "variable.language.hpixel",
+          "match": "\\$(route|navigate)\\b"
+        }
+      ]
+    },
+    "directives": {
+      "patterns": [
+        {
+          "name": "entity.other.attribute-name.directive.hpixel",
+          "match": "\\b(on|bind|transition):[a-zA-Z_-][a-zA-Z0-9_-]*"
+        }
+      ]
+    },
+    "components": {
+      "patterns": [
+        {
+          "name": "entity.name.type.component.hpixel",
+          "match": "\\b[A-Z][a-zA-Z0-9_$]*\\b"
+        }
+      ]
+    },
+    "selectors": {
+      "patterns": [
+        {
+          "name": "entity.other.attribute-name.class.hpixel",
+          "match": "\\.[a-zA-Z_-][a-zA-Z0-9_-]*"
+        },
+        {
+          "name": "entity.other.attribute-name.id.hpixel",
+          "match": "#[a-zA-Z_-][a-zA-Z0-9_-]*"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hpixel",
+          "match": "\\b[0-9]+(\\.[0-9]+)?\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.hpixel",
+          "match": "(=>|===|!==|==|!=|<=|>=|&&|\\|\\||\\?\\?|\\+=|-=|\\*=|/=|\\+\\+|--|[=+\\-*/%<>!?:])"
+        }
+      ]
+    }
+  }
+}

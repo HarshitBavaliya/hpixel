@@ -1,0 +1,150 @@
+import SiteStore from "./Store.hp"
+import CodeCard from "./CodeCard.hp"
+
+component App() {
+  state filterText = ""
+
+  derived features = [
+  { name: "Fine-Grained Signals", desc: "Zero Virtual DOM — surgical text and attribute bindings." },
+  { name: "Brace UI + Scoped CSS", desc: "No closing-tag noise and automatic [data-hp-*] scoping." },
+  { name: "Router + Global Stores", desc: "Built-in client routing, Link navigation, and shared signals." },
+  { name: "LSP + Formatter + SSG", desc: "VS Code IntelliSense, hpixel fmt, Vite plugin, and static pre-rendering." },
+  { name: "GujaratiLang RPC Bridge", desc: "Seamless companion server.gj + gj-rpc.js fullstack integration." }
+  ].filter(f => !filterText || f.name.toLowerCase().includes(filterText.toLowerCase()))
+
+  style {
+    .page {
+      min-height: 100vh;
+      background: #020617;
+      color: #e2e8f0;
+      padding: 32px 20px;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .nav {
+      display: flex;
+      gap: 10px;
+    }
+    .nav-item {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .hero {
+      padding: 28px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #1e1b4b, #0f172a);
+      border: 1px solid #312e81;
+    }
+    .hero h1 {
+      margin: 0 0 10px 0;
+      font-size: 32px;
+      color: #ffffff;
+    }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #6366f1;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #4f46e5; }
+    .search {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+  }
+
+  view {
+    div.page {
+      div.container {
+        header.topbar {
+          div.logo { "HPixel — Built in .hp" }
+          nav.nav {
+            Link.nav-item(to = "/") { "Home" }
+            Link.nav-item(to = "/docs") { "Docs" }
+            Link.nav-item(to = "/architecture") { "Architecture" }
+          }
+        }
+
+        div(transition:fade = 180) {
+          router {
+            route "/" {
+              section.hero {
+                h1 { "Smart Frontend Language with Brace Syntax" }
+                p { "Fine-grained signals, scoped CSS, router, SSG, LSP, and GujaratiLang integration." }
+                p { "{SiteStore.statusLabel}" }
+                button.btn(on:click = SiteStore.bump()) { "Signal Demo ({SiteStore.demoClicks})" }
+              }
+
+              CodeCard(title = "Feature Explorer ({features.length})", badge = "Live Filter") {
+                input.search(type = "text", bind:value = filterText, placeholder = "Filter HPixel features...")
+                div.grid {
+                  for (feat in features) {
+                    CodeCard(title = feat.name, badge = "v0.1") {
+                      p { "{feat.desc}" }
+                    }
+                  }
+                }
+              }
+            }
+
+            route "/docs" {
+              CodeCard(title = "CLI Commands", badge = "Toolchain") {
+                p { "hpixel build App.hp --out dist --ssg --gj" }
+                p { "hpixel dev App.hp --port 3000" }
+                p { "hpixel fmt . && hpixel check App.hp" }
+                p { "hpixel playground --port 4173" }
+              }
+            }
+
+            route "/architecture" {
+              CodeCard(title = "Zero-VDOM Compiler Pipeline", badge = "Core") {
+                p { "Lexer -> Recursive Descent Parser -> Static & A11y Analyzer -> Signal Rewriter & Scoped CSS -> JS + VLQ SourceMap + SSG." }
+              }
+            }
+
+            fallback {
+              CodeCard(title = "404 — Page Not Found", badge = "Router") {
+                p { "That page does not exist." }
+                Link.nav-item(to = "/") { "Return Home" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

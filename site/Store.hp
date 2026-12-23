@@ -1,0 +1,9 @@
+store SiteStore {
+  state demoClicks = 0
+  state activeSection = "signals"
+  derived statusLabel = demoClicks == 0 ? "Try clicking below" : "Updated " + demoClicks + " time(s) with 0 VDOM"
+
+  fn bump() {
+    demoClicks += 1
+  }
+}

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HPixel Live Playground</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #020617;
+      color: #f8fafc;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+    .brand span { color: #818cf8; }
+    .toolbar { display: flex; gap: 10px; align-items: center; }
+    select, button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary { background: #6366f1; border-color: #6366f1; font-weight: 600; }
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid #1e293b;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+    }
+    .tab { padding: 5px 12px; border-radius: 6px; border: none; background: transparent; color: #94a3b8; }
+    .tab.active { background: #1e293b; color: #f8fafc; }
+    textarea {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 16px;
+      background: #020617;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    iframe { flex: 1; width: 100%; border: none; background: #0f172a; }
+    pre {
+      flex: 1;
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      display: none;
+    }
+    .status {
+      padding: 6px 14px;
+      font-size: 12px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+      color: #94a3b8;
+    }
+    .status.err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">H<span>Pixel</span> Playground <small style="color:#64748b;font-weight:500;">(100% Browser-Compiled)</small></div>
+    <div class="toolbar">
+      <select id="preset">
+        <option value="counter">Counter & Signals</option>
+        <option value="router">Router & Store</option>
+        <option value="async">Async Await</option>
+      </select>
+      <button id="fmtBtn">Format (.hp)</button>
+      <button id="runBtn" class="primary">Compile & Run</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="pane">
+      <div class="tabs">
+        <span style="font-size:13px;color:#e2e8f0;padding:5px 4px;font-weight:600;">App.hp</span>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div id="status" class="status">Ready</div>
+    </div>
+
+    <div class="pane" style="border-right:none;">
+      <div class="tabs">
+        <button class="tab active" data-tab="preview">Live Preview</button>
+        <button class="tab" data-tab="js">Compiled JS</button>
+        <button class="tab" data-tab="css">Scoped CSS</button>
+      </div>
+      <iframe id="preview" sandbox="allow-scripts"></iframe>
+      <pre id="jsOut"></pre>
+      <pre id="cssOut"></pre>
+    </div>
+  </div>
+
+  <script type="module">
+    import { compileVirtualProject, formatHpixelSource } from "./compiler/browser-compiler.js";
+
+    const PRESETS = {
+      counter: `component App(title = "HPixel Browser Playground") {
+  state count = 0
+  derived doubled = count * 2
+
+  style {
+    .card { max-width: 460px; margin: 36px auto; padding: 24px; border-radius: 16px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+    .btn { padding: 9px 16px; border-radius: 8px; border: none; background: #6366f1; color: white; font-weight: 600; cursor: pointer; }
+  }
+
+  view {
+    div.card(transition:fade = 180) {
+      h2 { "{title}" }
+      p { "Count: {count} (2x = {doubled})" }
+      button.btn(on:click = count += 1) { "Increment" }
+    }
+  }
+}`,
+      router: `store NavStore {
+  state user = "Harshit"
+}
+
+component App() {
+  style {
+    .box { max-width: 500px; margin: 32px auto; padding: 22px; border-radius: 14px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+    nav { display: flex; gap: 10px; margin-bottom: 16px; }
+    .lnk { color: #a5b4fc; font-weight: 600; text-decoration: none; }
+  }
+
+  view {
+    div.box {
+      nav {
+        Link.lnk(to = "/") { "Home" }
+        Link.lnk(to = "/users/7") { "User #7" }
+      }
+      router {
+        route "/" {
+          h2 { "Hello, {NavStore.user}!" }
+          input(type = "text", bind:value = NavStore.user)
+        }
+        route "/users/:id" (p) {
+          h2 { "Profile #{p.id}" }
+          p { "User: {NavStore.user}" }
+        }
+        fallback { p { "404 Not Found" } }
+      }
+    }
+  }
+}`,
+      async: `component App() {
+  resource quote = Promise.resolve({ text: "Zero Virtual DOM, pure signals.", author: "HPixel" })
+
+  style {
+    .box { max-width: 480px; margin: 36px auto; padding: 24px; border-radius: 14px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; }
+  }
+
+  view {
+    div.box {
+      h2 { "Async Await Demo" }
+      await (quote) {
+        pending { p { "Loading..." } }
+        then (q) {
+          blockquote { "{q.text}" }
+          p { "— {q.author}" }
+        }
+        error (err) { p { "Failed: {err.message}" } }
+      }
+    }
+  }
+}`
+    };
+
+    const editor = document.getElementById("editor");
+    const status = document.getElementById("status");
+    const preview = document.getElementById("preview");
+    const jsOut = document.getElementById("jsOut");
+    const cssOut = document.getElementById("cssOut");
+    const presetSel = document.getElementById("preset");
+
+    function buildAndRun() {
+      const t0 = performance.now();
+      try {
+        const bundle = compileVirtualProject({ "App.hp": editor.value }, "App.hp");
+        const ms = (performance.now() - t0).toFixed(1);
+        const warns = bundle.diagnostics.filter((d) => d.severity === "warning");
+        status.className = "status";
+        status.textContent = `Compiled ${bundle.entryComponent} in ${ms}ms (${warns.length} warning(s))`;
+        jsOut.textContent = bundle.js;
+        cssOut.textContent = bundle.css || "/* No component styles */";
+        const srcdoc = `<!doctype html><html><body style="margin:0;background:#0f172a;"><div id="app"></div><script type="module">${bundle.js.replace(/<\/script>/g, "<\\/script>")}<\/script></body></html>`;
+        preview.srcdoc = srcdoc;
+      } catch (err) {
+        status.className = "status err";
+        status.textContent = err instanceof Error ? err.message : String(err);
+      }
+    }
+
+    editor.value = PRESETS.counter;
+    buildAndRun();
+
+    let timer = null;
+    editor.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(buildAndRun, 180);
+    });
+    presetSel.addEventListener("change", () => {
+      editor.value = PRESETS[presetSel.value] || PRESETS.counter;
+      buildAndRun();
+    });
+    document.getElementById("fmtBtn").addEventListener("click", () => {
+      editor.value = formatHpixelSource(editor.value);
+      buildAndRun();
+    });
+    document.getElementById("runBtn").addEventListener("click", buildAndRun);
+
+    document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.getAttribute("data-tab");
+        preview.style.display = tab === "preview" ? "block" : "none";
+        jsOut.style.display = tab === "js" ? "block" : "none";
+        cssOut.style.display = tab === "css" ? "block" : "none";
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+component CodeCard(title = "Example", badge = "HPixel") {
+  style {
+    .code-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .code-title {
+      margin: 0;
+      font-size: 17px;
+      color: #f8fafc;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #312e81;
+      color: #c7d2fe;
+      font-weight: 600;
+    }
+  }
+
+  view {
+    article.code-card {
+      div.code-head {
+        h3.code-title { "{title}" }
+        span.pill { "{badge}" }
+      }
+      slot {}
+    }
+  }
+}

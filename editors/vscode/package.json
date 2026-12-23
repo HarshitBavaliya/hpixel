@@ -1,0 +1,46 @@
+{
+  "name": "hpixel-vscode",
+  "displayName": "HPixel Language Support",
+  "description": "Syntax highlighting, bracket matching, and snippets for HPixel (.hp) components and stores.",
+  "version": "0.1.0",
+  "publisher": "hpixel",
+  "activationEvents": [
+    "onLanguage:hpixel"
+  ],
+  "main": "./extension.js",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "hpixel",
+        "aliases": [
+          "HPixel",
+          "hpixel"
+        ],
+        "extensions": [
+          ".hp"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "hpixel",
+        "scopeName": "source.hpixel",
+        "path": "./syntaxes/hpixel.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "hpixel",
+        "path": "./snippets/hpixel.code-snippets"
+      }
+    ]
+  }
+}

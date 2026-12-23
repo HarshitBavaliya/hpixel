@@ -1,0 +1,83 @@
+import AppStore from "./Store.hp"
+
+component App() {
+  resource profileTask = Promise.resolve({ role: "Language Architect", tier: "Pro" })
+
+  style {
+    .shell {
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 28px;
+      border-radius: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .link {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #e2e8f0;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: #6366f1;
+      color: white;
+      cursor: pointer;
+    }
+    .card {
+      padding: 18px;
+      border-radius: 12px;
+      background: #1e293b;
+    }
+  }
+
+  view {
+    main.shell {
+      nav.nav {
+        Link.link(to = "/") { "Home" }
+        Link.link(to = "/users/42") { "User #42" }
+        Link.link(to = "/unknown") { "404" }
+      }
+
+      div.card(transition:fade = 180) {
+        router {
+          route "/" {
+            h1 { "{AppStore.greeting}" }
+            p { "Global clicks: {AppStore.clicks}" }
+            input(type = "text", bind:value = AppStore.user, placeholder = "Your name")
+            button.btn(on:click = AppStore.increment()) { "Boost Store" }
+
+            await (profileTask) {
+              pending { p { "Loading profile..." } }
+              then (info) {
+                p { "Role: {info.role} ({info.tier})" }
+              }
+              error (err) {
+                p { "Error: {err.message}" }
+              }
+            }
+          }
+
+          route "/users/:id" (params) {
+            h1 { "Profile #{params.id}" }
+            p { "Active user: {AppStore.user}" }
+          }
+
+          fallback {
+            h2 { "404 — Route not found" }
+            Link.link(to = "/") { "Go Home" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "HPixel Component": {
+    "prefix": "comp",
+    "body": [
+      "component ${1:MyComponent}(${2:title = \"Hello\"}) {",
+      "  state ${3:count} = ${4:0}",
+      "",
+      "  style {",
+      "    .${5:box} {",
+      "      padding: 16px;",
+      "    }",
+      "  }",
+      "",
+      "  view {",
+      "    div.${5:box} {",
+      "      h2 { \"{${2:title}}\" }",
+      "      $0",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "description": "Create an HPixel component"
+  },
+  "HPixel Store": {
+    "prefix": "store",
+    "body": [
+      "store ${1:AppStore} {",
+      "  state ${2:count} = ${3:0}",
+      "  derived ${4:doubled} = ${2:count} * 2",
+      "",
+      "  fn ${5:increment}() {",
+      "    ${2:count} += 1",
+      "  }",
+      "}"
+    ],
+    "description": "Create a global reactive store"
+  },
+  "HPixel Router": {
+    "prefix": "router",
+    "body": [
+      "router {",
+      "  route \"/\" {",
+      "    $1",
+      "  }",
+      "  route \"/users/:id\" (params) {",
+      "    p { \"User: {params.id}\" }",
+      "  }",
+      "  fallback {",
+      "    p { \"404 — Not found\" }",
+      "  }",
+      "}"
+    ],
+    "description": "Create a client-side HPixel router block"
+  },
+  "HPixel Await": {
+    "prefix": "await",
+    "body": [
+      "await (${1:resourceName}) {",
+      "  pending { p { \"Loading...\" } }",
+      "  then (${2:data}) {",
+      "    $0",
+      "  }",
+      "  error (err) { p { \"Error: {err.message}\" } }",
+      "}"
+    ],
+    "description": "Render pending/then/error states for an async resource"
+  }
+}

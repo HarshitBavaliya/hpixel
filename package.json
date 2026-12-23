@@ -1,0 +1,44 @@
+{
+  "name": "hpixel",
+  "version": "0.1.0",
+  "description": "HPixel — A smart, fine-grained reactive frontend language with brace syntax and scoped CSS.",
+  "license": "MIT",
+  "keywords": [
+    "hpixel",
+    "frontend-language",
+    "compiler",
+    "signals",
+    "reactive",
+    "gujaratilang"
+  ],
+  "files": [
+    "dist",
+    "playground",
+    "docs",
+    "editors/vscode",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/codegen.js",
+    "./browser": "./dist/browser-compiler.js",
+    "./vite": "./dist/vite-plugin.js"
+  },
+  "bin": {
+    "hpixel": "./dist/cli.js",
+    "hp": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "tsc && node --test dist/test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

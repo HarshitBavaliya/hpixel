@@ -1,0 +1,23 @@
+component Card(title = "Panel") {
+  style {
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+    .card-title {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      color: #e2e8f0;
+    }
+  }
+
+  view {
+    section.card {
+      h3.card-title { "{title}" }
+      slot {}
+    }
+  }
+}

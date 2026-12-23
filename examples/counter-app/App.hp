@@ -1,0 +1,116 @@
+import Badge from "./Badge.hp"
+import Card from "./Card.hp"
+
+component App(title = "HPixel Reactive Studio", step = 1) {
+  state count = 0
+  state draft = ""
+  state items = ["Fine-grained signals", "Brace UI syntax", "Scoped CSS"]
+
+  derived doubled = count * 2
+  derived milestone = count >= 5
+
+  effect {
+    if (typeof globalThis !== "undefined") {
+      globalThis.__hpixelLastCount = count
+    }
+  }
+
+  fn reset() {
+    count = 0
+  }
+
+  fn addItem() {
+    const trimmed = draft.trim()
+    if (!trimmed) return
+    items = [...items, trimmed]
+    draft = ""
+  }
+
+  fn removeItem(idx) {
+    items = items.filter((_, i) => i !== idx)
+  }
+
+  style {
+    .app {
+      max-width: 640px;
+      margin: 40px auto;
+      padding: 28px;
+      border-radius: 18px;
+      background: #0f172a;
+      color: #f8fafc;
+      box-shadow: 0 24px 48px rgba(2, 6, 23, 0.45);
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      background: #6366f1;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #4f46e5; }
+    .btn-muted { background: #334155; }
+    .input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #020617;
+      color: #f8fafc;
+    }
+    ul {
+      padding-left: 18px;
+      margin: 12px 0 0 0;
+    }
+    li {
+      margin: 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+
+  view {
+    main.app {
+      div.row {
+        h1 { "{title}" }
+        Badge(label = milestone ? "Milestone!" : "Warming up", tone = milestone ? "emerald" : "indigo")
+      }
+
+      Card(title = "Signal Counter") {
+        p { "Count: {count} (2x = {doubled})" }
+        div.row {
+          button.btn(on:click = count += step) { "+{step}" }
+          button.btn.btn-muted(on:click = reset()) { "Reset" }
+        }
+        if (milestone) {
+          p { "You crossed 5 clicks with zero Virtual DOM!" }
+        } else {
+          p { "Click {5 - count} more time(s) to unlock the milestone badge." }
+        }
+      }
+
+      Card(title = "Reactive List ({items.length})") {
+        div.row {
+          input.input(type = "text", bind:value = draft, placeholder = "Add a feature...")
+          button.btn(on:click = addItem()) { "Add" }
+        }
+        ul {
+          for (item, idx in items) {
+            li {
+              span { "{idx + 1}. {item}" }
+              button.btn.btn-muted(on:click = removeItem(idx)) { "Remove" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

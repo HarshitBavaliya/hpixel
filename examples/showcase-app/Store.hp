@@ -1,0 +1,9 @@
+store AppStore {
+  state user = "Harshit"
+  state clicks = 0
+  derived greeting = "Welcome, " + user + "!"
+
+  fn increment() {
+    clicks += 1
+  }
+}
