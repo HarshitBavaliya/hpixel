@@ -1,6 +1,6 @@
 {
   "name": "hpixel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "HPixel — A smart, fine-grained reactive frontend language with brace syntax and scoped CSS.",
   "license": "MIT",
   "homepage": "https://github.com/HarshitBavaliya/hpixel#readme",
@@ -40,6 +40,7 @@
   "scripts": {
     "build": "tsc",
     "build:website": "tsc && node scripts/sync-website.mjs",
+    "package:vsix": "tsc && node scripts/package-vsix.mjs",
     "check": "tsc --noEmit",
     "test": "tsc && node --test dist/test/*.test.js"
   },

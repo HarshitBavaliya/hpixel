@@ -9,7 +9,7 @@ import { startLspStdioServer } from "./lsp.js";
 import { startPlaygroundServer, startWebsiteServer } from "./playground-server.js";
 import { discoverStaticRoutes, writeSsgOutput } from "./ssg.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 function printHelp(): void {
   console.log(`HPixel v${VERSION} — Fine-grained reactive frontend language

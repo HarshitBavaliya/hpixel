@@ -1,7 +1,15 @@
 # HPixel Language Support for VS Code
 
-Provides `.hp` syntax highlighting, bracket/comment configuration, and snippets for `component`, `store`, `router`, and `await`.
+Official syntax highlighting, live LSP diagnostics, autocomplete, hover type signatures, go-to-definition, document formatting, and snippets for **HPixel (`.hp`)**.
 
-## Local Install
+## Features
 
-Copy or symlink `editors/vscode` into `%USERPROFILE%\.vscode\extensions\hpixel-vscode-0.1.0`, or open `editors/vscode` in VS Code and press **F5** to launch an Extension Development Host.
+- **Live Diagnostics:** Real-time syntax, gradual type (`HP301`–`HP304`), and accessibility warnings directly in your editor.
+- **IntelliSense & Directives:** Autocomplete for `on:*`, `bind:*`, `transition:*`, keywords, and component symbols.
+- **Hover & Go-to-Definition:** Inspect declared `state`, `derived`, `prop`, `fn`, and jump across `.hp` imports.
+- **Format Document:** Uses HPixel's lossless brace formatter (`hpixel fmt`).
+
+## Links
+
+- Website & Playground: https://hpixel.hp-square.com/
+- GitHub: https://github.com/HarshitBavaliya/hpixel

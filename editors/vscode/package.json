@@ -1,9 +1,27 @@
 {
   "name": "hpixel-vscode",
   "displayName": "HPixel Language Support",
-  "description": "Syntax highlighting, bracket matching, and snippets for HPixel (.hp) components and stores.",
+  "description": "Syntax highlighting, live LSP diagnostics, hover docs, autocomplete, go-to-definition, formatting, and snippets for HPixel (.hp).",
   "version": "0.1.0",
-  "publisher": "hpixel",
+  "publisher": "harshitbavaliya",
+  "icon": "images/icon.png",
+  "license": "MIT",
+  "homepage": "https://hpixel.hp-square.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HarshitBavaliya/hpixel.git",
+    "directory": "editors/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/HarshitBavaliya/hpixel/issues"
+  },
+  "keywords": [
+    "hpixel",
+    "hp",
+    "frontend",
+    "signals",
+    "syntax-highlighting"
+  ],
   "activationEvents": [
     "onLanguage:hpixel"
   ],
@@ -13,6 +31,8 @@
   },
   "categories": [
     "Programming Languages",
+    "Formatters",
+    "Linters",
     "Snippets"
   ],
   "contributes": {
@@ -26,7 +46,11 @@
         "extensions": [
           ".hp"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/icon.png",
+          "dark": "./images/icon.png"
+        }
       }
     ],
     "grammars": [

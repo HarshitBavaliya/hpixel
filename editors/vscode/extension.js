@@ -28,8 +28,10 @@ function findCliPath(context) {
     const candidate = path.join(f.uri.fsPath, "dist", "cli.js");
     if (fs.existsSync(candidate)) return candidate;
   }
-  const bundled = path.resolve(context.extensionPath, "..", "..", "dist", "cli.js");
-  if (fs.existsSync(bundled)) return bundled;
+  const serverBundled = path.join(context.extensionPath, "server", "cli.js");
+  if (fs.existsSync(serverBundled)) return serverBundled;
+  const repoBundled = path.resolve(context.extensionPath, "..", "..", "dist", "cli.js");
+  if (fs.existsSync(repoBundled)) return repoBundled;
   return null;
 }
 

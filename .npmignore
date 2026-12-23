@@ -1,0 +1,7 @@
+editors/vscode/*.vsix
+editors/vscode/server/
+editors/vscode/images/
+editors/vscode/LICENSE
+scripts/
+site/
+website/
