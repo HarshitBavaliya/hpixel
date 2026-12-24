@@ -10,7 +10,7 @@ export function compileSingleModule(source, filePath, options) {
     const diagnostics = analyzeProgram(program);
     const lines = [];
     lines.push({
-        text: `import { __injectStyle, __createScope, __onCleanup, __runInScope, $state, $derived, $effect, $resource, __el, __text, __attr, __on, __bindValue, __bindChecked, __if, __for, __forKeyed, __await, __router, __transition, $route, $navigate, Link, $mount } from ${JSON.stringify(options.runtimeImport)};`,
+        text: `import { __injectStyle, __createScope, __onCleanup, __runInScope, $state, $derived, $effect, $resource, __el, __text, __attr, __classToggle, __styleProp, __on, __bindValue, __bindChecked, __if, __for, __forKeyed, __await, __router, __transition, $route, $navigate, Link, $mount } from ${JSON.stringify(options.runtimeImport)};`,
     });
     for (const imp of program.imports) {
         lines.push({
@@ -238,6 +238,12 @@ function emitComponent(comp, file, out) {
         const body = rewriteJsCode(eff.bodyCode, baseCtx);
         out.push({ text: `  $effect(() => {${body}});`, span: eff.span });
     }
+    for (const lc of comp.lifecycles) {
+        if (lc.kind === "destroy") {
+            const body = rewriteJsCode(lc.bodyCode, baseCtx);
+            out.push({ text: `  __onCleanup(() => {${body}});`, span: lc.span });
+        }
+    }
     let idCounter = 0;
     const nextVar = (prefix) => `__${prefix}_${++idCounter}`;
     function emitViewNodes(nodes, parentVar, ctx, indent, target) {
@@ -396,6 +402,20 @@ function emitComponent(comp, file, out) {
                     span: attr.span,
                 });
             }
+            else if (attr.kind === "class") {
+                const expr = attr.valueExpr ? rewriteJsCode(attr.valueExpr, ctx) : "true";
+                target.push({
+                    text: `${indent}__classToggle(${elVar}, ${JSON.stringify(attr.name)}, () => (${expr}));`,
+                    span: attr.span,
+                });
+            }
+            else if (attr.kind === "style") {
+                const expr = attr.valueExpr ? compileValueExpr(attr.valueExpr, ctx) : '""';
+                target.push({
+                    text: `${indent}__styleProp(${elVar}, ${JSON.stringify(attr.name)}, () => (${expr}));`,
+                    span: attr.span,
+                });
+            }
         }
         emitViewNodes(node.children, elVar, ctx, indent, target);
         target.push({ text: `${indent}${parentVar}.appendChild(${elVar});` });
@@ -515,6 +535,15 @@ function emitComponent(comp, file, out) {
     }
     if (comp.view) {
         emitViewNodes(comp.view, "__parent", baseCtx, "  ", out);
+    }
+    for (const lc of comp.lifecycles) {
+        if (lc.kind === "mount") {
+            const body = rewriteJsCode(lc.bodyCode, baseCtx);
+            out.push({
+                text: `  (() => { const __res = (() => {${body}})(); if (typeof __res === "function") __onCleanup(__res); })();`,
+                span: lc.span,
+            });
+        }
     }
     out.push({ text: `}` });
     return { scopedCss, scopeId };

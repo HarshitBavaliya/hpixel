@@ -331,6 +331,7 @@ export function parse(source, file = "<input>") {
         const deriveds = [];
         const resources = [];
         const effects = [];
+        const lifecycles = [];
         const functions = [];
         const styles = [];
         let view = null;
@@ -346,6 +347,14 @@ export function parse(source, file = "<input>") {
             }
             else if (check("ident", "effect")) {
                 effects.push(parseEffectDecl());
+            }
+            else if (check("ident", "onMount")) {
+                const startTok = advance();
+                lifecycles.push({ kind: "mount", bodyCode: readRawBraceBlock(), span: spanFrom(startTok) });
+            }
+            else if (check("ident", "onDestroy")) {
+                const startTok = advance();
+                lifecycles.push({ kind: "destroy", bodyCode: readRawBraceBlock(), span: spanFrom(startTok) });
             }
             else if (check("ident", "fn")) {
                 functions.push(parseFnDecl());
@@ -373,6 +382,7 @@ export function parse(source, file = "<input>") {
             deriveds,
             resources,
             effects,
+            lifecycles,
             functions,
             styles,
             view,
@@ -699,6 +709,12 @@ export function parse(source, file = "<input>") {
             }
             if (full === "transition") {
                 return { kind: "transition", name: suffix, span: spanFrom(startTok) };
+            }
+            if (full === "class") {
+                return { kind: "class", name: suffix, span: spanFrom(startTok) };
+            }
+            if (full === "style") {
+                return { kind: "style", name: suffix, span: spanFrom(startTok) };
             }
             return { kind: "attr", name: `${full}:${suffix}`, span: spanFrom(startTok) };
         }

@@ -72,6 +72,26 @@ class MockElement extends MockFragment {
   value = "";
   checked = false;
   textContent = "";
+  inlineStyle = new Map<string, string>();
+  classList = {
+    toggle: (cls: string, force?: boolean) => {
+      const current = new Set(this.className.split(/\s+/).filter(Boolean));
+      const next = force === undefined ? !current.has(cls) : force;
+      if (next) current.add(cls);
+      else current.delete(cls);
+      this.className = Array.from(current).join(" ");
+      this.attrs.set("class", this.className);
+      return next;
+    },
+  };
+  style = {
+    setProperty: (k: string, v: string) => {
+      this.inlineStyle.set(k, v);
+    },
+    removeProperty: (k: string) => {
+      this.inlineStyle.delete(k);
+    },
+  };
 
   constructor(public tagName: string) {
     super();
@@ -299,4 +319,39 @@ test("keyed for loop (by item.id) preserves DOM element identity across reorder 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("kanban-app exercises class:*, style:*, onMount, onDestroy, keyed columns, and global store", () => {
+  const entry = path.resolve(process.cwd(), "examples/kanban-app/App.hp");
+  const bundle = compileProject(entry);
+  const executableJs = bundle.js.replace(/\bexport\s+(?=(?:function|const|let|var|\{))/g, "");
+  const { document, appEl } = createMockDom();
+
+  const sandbox: Record<string, unknown> = { document, console, globalThis: {} };
+  vm.runInNewContext(executableJs, sandbox);
+
+  const g = sandbox.globalThis as { __kanbanMounted?: boolean; __kanbanDestroyed?: boolean };
+  assert.equal(g.__kanbanMounted, true);
+  assert.ok(appEl.collectText().includes("HPixel Kanban (1/3 done)"));
+  assert.ok(appEl.collectText().includes("Live"));
+
+  // Check style:* applied on TaskCard and class:is-done toggled on done task
+  const cards = appEl.findAll((el) => el.tagName === "article");
+  assert.equal(cards.length, 3);
+  const doneCard = cards.find((c) => c.collectText().includes("Design signal runtime"))!;
+  assert.ok(doneCard.className.includes("is-done"));
+  assert.equal(doneCard.inlineStyle.get("border-left-color"), "#10b981");
+
+  // Add new task via bind:value + click
+  const input = appEl.findAll((el) => el.tagName === "input")[0]!;
+  input.value = "Write CI workflow";
+  input.dispatch("input");
+  const addBtn = appEl.findAll((el) => el.tagName === "button" && el.collectText() === "Add Task")[0]!;
+  addBtn.dispatch("click");
+  assert.ok(appEl.collectText().includes("HPixel Kanban (1/4 done)"));
+  assert.ok(appEl.collectText().includes("Write CI workflow"));
+
+  // Explicitly mount and unmount to verify onDestroy hook fires
+  vm.runInNewContext("const __unmount = $mount(App, document.getElementById('app')); __unmount();", sandbox);
+  assert.equal(g.__kanbanDestroyed, true);
 });

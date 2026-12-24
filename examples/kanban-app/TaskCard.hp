@@ -1,0 +1,62 @@
+import BoardStore from "./BoardStore.hp"
+
+component TaskCard(task) {
+  style {
+    .task-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-left: 4px solid #6366f1;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .task-card.is-done {
+      opacity: 0.72;
+    }
+    .task-title {
+      font-weight: 600;
+      margin: 0 0 8px 0;
+      color: #f8fafc;
+    }
+    .task-card.is-done .task-title {
+      text-decoration: line-through;
+    }
+    .task-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: none;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #334155; color: #ffffff; }
+  }
+
+  view {
+    article.task-card(
+    class:is-done = task.column == "done",
+    style:border-left-color = task.accent,
+    transition:fade = 150
+    ) {
+      p.task-title { "{task.title}" }
+      div.task-actions {
+        if (task.column != "todo") {
+          button.mini-btn(on:click = BoardStore.moveTask(task.id, "todo")) { "To Do" }
+        }
+        if (task.column != "doing") {
+          button.mini-btn(on:click = BoardStore.moveTask(task.id, "doing")) { "Doing" }
+        }
+        if (task.column != "done") {
+          button.mini-btn(on:click = BoardStore.moveTask(task.id, "done")) { "Done" }
+        }
+        button.mini-btn(on:click = BoardStore.removeTask(task.id)) { "Delete" }
+      }
+    }
+  }
+}

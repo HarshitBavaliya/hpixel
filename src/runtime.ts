@@ -162,6 +162,28 @@ export function __attr(el, name, fn) {
   });
 }
 
+export function __classToggle(el, className, fn) {
+  $effect(() => {
+    const active = Boolean(fn());
+    if (el.classList && typeof el.classList.toggle === "function") {
+      el.classList.toggle(className, active);
+    }
+  });
+}
+
+export function __styleProp(el, propName, fn) {
+  $effect(() => {
+    const val = fn();
+    if (el.style && typeof el.style.setProperty === "function") {
+      if (val === false || val == null) {
+        el.style.removeProperty(propName);
+      } else {
+        el.style.setProperty(propName, String(val));
+      }
+    }
+  });
+}
+
 export function __on(el, eventName, handler) {
   el.addEventListener(eventName, handler);
   __onCleanup(() => el.removeEventListener(eventName, handler));

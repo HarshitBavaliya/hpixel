@@ -189,10 +189,14 @@ fn add(a: number, b: number): number {
   return a + b
 }</pre>
 
-      <h2 id="view">5. Brace View DSL &amp; Keyed Loops</h2>
-      <p>Use Emmet-style <code>.class</code> and <code>#id</code> shorthands, <code>on:*</code> events, <code>bind:value</code>/<code>bind:checked</code>, <code>if</code>/<code>else</code>, and keyed <code>for</code> loops (<code>by keyExpr</code>) to preserve DOM node identity:</p>
-      <pre>view {
-  div.panel#main {
+      <h2 id="view">5. Brace View DSL, Directives &amp; Keyed Loops</h2>
+      <p>Use Emmet-style <code>.class</code> and <code>#id</code> shorthands, <code>on:*</code> events, <code>bind:value</code>/<code>bind:checked</code>, <code>class:*</code>/<code>style:*</code> directives, <code>onMount</code>/<code>onDestroy</code>, <code>if</code>/<code>else</code>, and keyed <code>for</code> loops (<code>by keyExpr</code>):</p>
+      <pre>onMount {
+  console.log("Mounted!")
+}
+
+view {
+  div.panel#main(class:active = isReady, style:border-color = accent) {
     input(type = "text", bind:value = name)
     button(on:click = addItem()) { "Add" }
     ul {

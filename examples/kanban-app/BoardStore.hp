@@ -1,0 +1,27 @@
+store BoardStore {
+  state filter: string = "all"
+  state nextId: number = 4
+  state tasks: array = [
+  { id: 1, title: "Design signal runtime", column: "done", priority: "high", accent: "#10b981" },
+  { id: 2, title: "Ship keyed list reconciliation", column: "doing", priority: "high", accent: "#6366f1" },
+  { id: 3, title: "Publish VS Code extension", column: "todo", priority: "normal", accent: "#f59e0b" }
+  ]
+
+  derived totalCount: number = tasks.length
+  derived doneCount: number = tasks.filter(t => t.column == "done").length
+
+  fn addTask(title: string) {
+    const clean = title.trim()
+    if (!clean) return
+    tasks = [...tasks, { id: nextId, title: clean, column: "todo", priority: "normal", accent: "#6366f1" }]
+    nextId += 1
+  }
+
+  fn moveTask(id: number, nextColumn: string) {
+    tasks = tasks.map(t => t.id == id ? { ...t, column: nextColumn } : t)
+  }
+
+  fn removeTask(id: number) {
+    tasks = tasks.filter(t => t.id != id)
+  }
+}

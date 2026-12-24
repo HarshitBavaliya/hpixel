@@ -77,6 +77,25 @@ class SsgElement extends SsgFragment {
   value = "";
   checked = false;
   textContent = "";
+  inlineStyle = new Map<string, string>();
+  classList = {
+    toggle: (cls: string, force?: boolean) => {
+      const current = new Set(this.className.split(/\s+/).filter(Boolean));
+      const next = force === undefined ? !current.has(cls) : force;
+      if (next) current.add(cls);
+      else current.delete(cls);
+      this.className = Array.from(current).join(" ");
+      return next;
+    },
+  };
+  style = {
+    setProperty: (k: string, v: string) => {
+      this.inlineStyle.set(k, v);
+    },
+    removeProperty: (k: string) => {
+      this.inlineStyle.delete(k);
+    },
+  };
 
   constructor(public tagName: string) {
     super();
@@ -103,6 +122,14 @@ class SsgElement extends SsgFragment {
     const attrs = new Map(this.attrs);
     if (this.className && !attrs.has("class")) attrs.set("class", this.className);
     if (this.id && !attrs.has("id")) attrs.set("id", this.id);
+    if (this.inlineStyle.size > 0 && !attrs.has("style")) {
+      attrs.set(
+        "style",
+        Array.from(this.inlineStyle.entries())
+          .map(([k, v]) => `${k}: ${v}`)
+          .join("; ")
+      );
+    }
 
     const attrStr = Array.from(attrs.entries())
       .map(([k, v]) => (v === "" ? ` ${k}` : ` ${k}="${escapeAttr(v)}"`))

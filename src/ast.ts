@@ -69,6 +69,12 @@ export interface EffectDecl {
   span: SourceSpan;
 }
 
+export interface LifecycleDecl {
+  kind: "mount" | "destroy";
+  bodyCode: string;
+  span: SourceSpan;
+}
+
 export interface FnDecl {
   name: string;
   params: string[];
@@ -90,6 +96,7 @@ export interface ComponentDecl {
   deriveds: DerivedDecl[];
   resources: ResourceDecl[];
   effects: EffectDecl[];
+  lifecycles: LifecycleDecl[];
   functions: FnDecl[];
   styles: StyleBlock[];
   view: ViewNode[] | null;
@@ -101,7 +108,7 @@ export type TextPart =
   | { kind: "expr"; expr: string };
 
 export interface AttrNode {
-  kind: "attr" | "event" | "bind" | "transition";
+  kind: "attr" | "event" | "bind" | "transition" | "class" | "style";
   name: string;
   valueExpr: string | null;
   span: SourceSpan;

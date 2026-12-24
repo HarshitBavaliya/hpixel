@@ -39,6 +39,8 @@ CSS inside `style { ... }` is automatically scoped to the component using a dete
 - **Text & Interpolation:** `"Hello, {name}! 2x = {count * 2}"`
 - **Events:** `on:click = count += 1`, `on:submit = handleSubmit(e)`
 - **Two-way bindings:** `bind:value = name`, `bind:checked = enabled`
+- **Class & style directives:** `class:active = isSelected`, `style:border-color = accent`
+- **Lifecycle hooks:** `onMount { ... }` (runs after DOM mount; may return a cleanup fn) and `onDestroy { ... }`
 - **Control flow:**
   ```hp
   if (count > 0) {

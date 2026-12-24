@@ -10,6 +10,7 @@ import type {
   IfBranch,
   IfNode,
   ImportDecl,
+  LifecycleDecl,
   Program,
   PropParam,
   ResourceDecl,
@@ -377,6 +378,7 @@ export function parse(source: string, file = "<input>"): Program {
     const deriveds: DerivedDecl[] = [];
     const resources: ResourceDecl[] = [];
     const effects: EffectDecl[] = [];
+    const lifecycles: LifecycleDecl[] = [];
     const functions: FnDecl[] = [];
     const styles: StyleBlock[] = [];
     let view: ViewNode[] | null = null;
@@ -390,6 +392,12 @@ export function parse(source: string, file = "<input>"): Program {
         resources.push(parseResourceDecl());
       } else if (check("ident", "effect")) {
         effects.push(parseEffectDecl());
+      } else if (check("ident", "onMount")) {
+        const startTok = advance();
+        lifecycles.push({ kind: "mount", bodyCode: readRawBraceBlock(), span: spanFrom(startTok) });
+      } else if (check("ident", "onDestroy")) {
+        const startTok = advance();
+        lifecycles.push({ kind: "destroy", bodyCode: readRawBraceBlock(), span: spanFrom(startTok) });
       } else if (check("ident", "fn")) {
         functions.push(parseFnDecl());
       } else if (check("ident", "style")) {
@@ -420,6 +428,7 @@ export function parse(source: string, file = "<input>"): Program {
       deriveds,
       resources,
       effects,
+      lifecycles,
       functions,
       styles,
       view,
@@ -785,6 +794,12 @@ export function parse(source: string, file = "<input>"): Program {
       }
       if (full === "transition") {
         return { kind: "transition", name: suffix, span: spanFrom(startTok) };
+      }
+      if (full === "class") {
+        return { kind: "class", name: suffix, span: spanFrom(startTok) };
+      }
+      if (full === "style") {
+        return { kind: "style", name: suffix, span: spanFrom(startTok) };
       }
       return { kind: "attr", name: `${full}:${suffix}`, span: spanFrom(startTok) };
     }

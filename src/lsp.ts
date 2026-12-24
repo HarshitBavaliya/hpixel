@@ -40,6 +40,8 @@ const KEYWORD_COMPLETIONS = [
   "derived",
   "resource",
   "effect",
+  "onMount",
+  "onDestroy",
   "fn",
   "style",
   "view",

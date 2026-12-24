@@ -62,7 +62,7 @@
       "patterns": [
         {
           "name": "keyword.control.hpixel",
-          "match": "\\b(import|from|component|store|state|derived|resource|effect|fn|style|view|router|route|fallback|await|pending|then|error|if|else|for|in|slot|return)\\b"
+          "match": "\\b(import|from|component|store|state|derived|resource|effect|onMount|onDestroy|fn|style|view|router|route|fallback|await|pending|then|error|if|else|for|by|in|slot|return)\\b"
         },
         {
           "name": "constant.language.hpixel",
@@ -78,7 +78,7 @@
       "patterns": [
         {
           "name": "entity.other.attribute-name.directive.hpixel",
-          "match": "\\b(on|bind|transition):[a-zA-Z_-][a-zA-Z0-9_-]*"
+          "match": "\\b(on|bind|transition|class|style):[a-zA-Z_-][a-zA-Z0-9_-]*"
         }
       ]
     },

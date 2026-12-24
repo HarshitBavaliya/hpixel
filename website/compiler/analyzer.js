@@ -26,12 +26,11 @@ export function inferExprType(rawExpr, env) {
     if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(expr)) {
         return env.get(expr) ?? "unknown";
     }
-    // Negation / comparison / logical operators -> boolean
-    if (expr.startsWith("!") ||
-        /(?:===|!==|==|!=|<=|>=|<|>|&&|\|\|)/.test(expr)) {
-        // Only if not a ternary expression
-        if (!expr.includes("?"))
-            return "boolean";
+    // Negation / comparison / logical operators at top level -> boolean
+    if (expr.startsWith("!") && !expr.includes("?"))
+        return "boolean";
+    if (hasTopLevelBooleanOp(expr) && !expr.includes("?") && !expr.includes("=>")) {
+        return "boolean";
     }
     // Ternary `cond ? a : b`
     const qIdx = expr.indexOf("?");
@@ -53,6 +52,56 @@ export function inferExprType(rawExpr, env) {
             return "string";
     }
     return "unknown";
+}
+function hasTopLevelBooleanOp(expr) {
+    let paren = 0;
+    let bracket = 0;
+    let brace = 0;
+    let quote = null;
+    for (let i = 0; i < expr.length; i++) {
+        const ch = expr[i];
+        if (quote) {
+            if (ch === "\\") {
+                i++;
+                continue;
+            }
+            if (ch === quote)
+                quote = null;
+            continue;
+        }
+        if (ch === '"' || ch === "'" || ch === "`") {
+            quote = ch;
+            continue;
+        }
+        if (ch === "(")
+            paren++;
+        else if (ch === ")" && paren > 0)
+            paren--;
+        else if (ch === "[")
+            bracket++;
+        else if (ch === "]" && bracket > 0)
+            bracket--;
+        else if (ch === "{")
+            brace++;
+        else if (ch === "}" && brace > 0)
+            brace--;
+        else if (paren === 0 && bracket === 0 && brace === 0) {
+            if (expr.startsWith("===", i) ||
+                expr.startsWith("!==", i) ||
+                expr.startsWith("==", i) ||
+                expr.startsWith("!=", i) ||
+                expr.startsWith("<=", i) ||
+                expr.startsWith(">=", i) ||
+                expr.startsWith("&&", i) ||
+                expr.startsWith("||", i)) {
+                return true;
+            }
+            if ((ch === "<" || ch === ">") && expr[i - 1] !== "=") {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 export function isTypeAssignable(actual, expected) {
     if (actual === "unknown" || expected === "any" || expected === "unknown")
@@ -358,6 +407,10 @@ function analyzeComponent(comp, availableComponents, componentPropTypes, diagnos
     }
     for (const eff of comp.effects) {
         for (const ref of collectReferencedIdentifiers(eff.bodyCode))
+            usedNames.add(ref);
+    }
+    for (const lc of comp.lifecycles) {
+        for (const ref of collectReferencedIdentifiers(lc.bodyCode))
             usedNames.add(ref);
     }
     if (comp.view) {
