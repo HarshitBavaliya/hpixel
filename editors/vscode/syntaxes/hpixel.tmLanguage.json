@@ -62,7 +62,7 @@
       "patterns": [
         {
           "name": "keyword.control.hpixel",
-          "match": "\\b(import|from|component|store|state|derived|resource|effect|onMount|onDestroy|fn|style|view|router|route|fallback|await|pending|then|error|if|else|for|by|in|slot|return)\\b"
+          "match": "\\b(import|from|type|interface|island|component|store|state|derived|resource|effect|onMount|onDestroy|fn|style|view|router|route|fallback|await|pending|then|error|if|else|for|by|in|slot|return)\\b"
         },
         {
           "name": "constant.language.hpixel",

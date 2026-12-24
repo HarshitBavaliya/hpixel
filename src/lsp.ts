@@ -35,6 +35,9 @@ interface SymbolEntry {
 
 const KEYWORD_COMPLETIONS = [
   "component",
+  "island",
+  "type",
+  "interface",
   "store",
   "state",
   "derived",

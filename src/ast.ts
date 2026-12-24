@@ -18,8 +18,21 @@ export interface Diagnostic {
 export interface Program {
   file: string;
   imports: ImportDecl[];
+  types: TypeAliasDecl[];
   stores: StoreDecl[];
   components: ComponentDecl[];
+}
+
+export interface TypeField {
+  name: string;
+  typeName: string;
+}
+
+export interface TypeAliasDecl {
+  name: string;
+  fields: TypeField[];
+  rawType: string;
+  span: SourceSpan;
 }
 
 export interface StoreDecl {
@@ -31,7 +44,16 @@ export interface StoreDecl {
   span: SourceSpan;
 }
 
+export interface ImportSpecifier {
+  imported: string;
+  local: string;
+}
+
 export interface ImportDecl {
+  kind: "hp" | "js";
+  defaultName: string | null;
+  namespaceName: string | null;
+  named: ImportSpecifier[];
   name: string;
   source: string;
   span: SourceSpan;
@@ -91,6 +113,7 @@ export interface StyleBlock {
 
 export interface ComponentDecl {
   name: string;
+  isIsland: boolean;
   props: PropParam[];
   states: StateDecl[];
   deriveds: DerivedDecl[];

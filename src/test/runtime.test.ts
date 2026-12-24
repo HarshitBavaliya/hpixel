@@ -103,6 +103,10 @@ class MockElement extends MockFragment {
     if (name === "id") this.id = val;
   }
 
+  getAttribute(name: string): string | null {
+    return this.attrs.get(name) ?? null;
+  }
+
   removeAttribute(name: string): void {
     this.attrs.delete(name);
     if (name === "class") this.className = "";
@@ -167,6 +171,12 @@ function createMockDom() {
     createDocumentFragment: () => new MockFragment(),
     getElementById: (id: string) => (id === "app" ? appEl : null),
     querySelector: (sel: string) => (sel === "#app" ? appEl : null),
+    querySelectorAll: (sel: string) => {
+      if (sel === "[data-hp-island]") {
+        return appEl.findAll((el) => el.attrs.has("data-hp-island"));
+      }
+      return [];
+    },
   };
   return { document, head, appEl };
 }
@@ -354,4 +364,59 @@ test("kanban-app exercises class:*, style:*, onMount, onDestroy, keyed columns, 
   // Explicitly mount and unmount to verify onDestroy hook fires
   vm.runInNewContext("const __unmount = $mount(App, document.getElementById('app')); __unmount();", sandbox);
   assert.equal(g.__kanbanDestroyed, true);
+});
+
+test("island components prerender static shell and hydrate selectively via $hydrateIslands", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "hpixel-island-"));
+  try {
+    const entry = path.join(tmpDir, "App.hp");
+    fs.writeFileSync(
+      entry,
+      `
+      island component Counter(step: number = 2) {
+        state count: number = 0
+        view {
+          button(on:click = count += step) { "Island Count: {count}" }
+        }
+      }
+
+      component App() {
+        view {
+          main {
+            h1 { "Static Header" }
+            Counter(step = 5)
+          }
+        }
+      }
+      `,
+      "utf8"
+    );
+    const bundle = compileProject(entry, { islands: true });
+    assert.deepEqual(bundle.islandComponents, ["Counter"]);
+    assert.ok(bundle.js.includes("$hydrateIslands({ Counter })"));
+
+    const { document, appEl } = createMockDom();
+    // Simulate SSR HTML containing static header + island host with serialized props
+    const staticMain = document.createElement("main");
+    const staticH1 = document.createElement("h1");
+    staticH1.appendChild(document.createTextNode("Static Header"));
+    const islandHost = document.createElement("div");
+    islandHost.setAttribute("data-hp-island", "Counter");
+    islandHost.setAttribute("data-hp-props", JSON.stringify({ step: 5 }));
+    staticMain.appendChild(staticH1);
+    staticMain.appendChild(islandHost);
+    appEl.appendChild(staticMain);
+
+    const executableJs = bundle.js.replace(/\bexport\s+(?=(?:function|const|let|var|\{))/g, "");
+    vm.runInNewContext(executableJs, { document, console, globalThis: {} });
+
+    // Static header preserved untouched; island hydrated with step=5
+    assert.ok(appEl.collectText().includes("Static Header"));
+    assert.ok(appEl.collectText().includes("Island Count: 0"));
+    const btn = islandHost.findAll((el) => el.tagName === "button")[0]!;
+    btn.dispatch("click");
+    assert.ok(appEl.collectText().includes("Island Count: 5"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

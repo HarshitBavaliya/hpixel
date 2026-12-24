@@ -105,6 +105,9 @@ class SsgElement extends SsgFragment {
     if (name === "class") this.className = val;
     if (name === "id") this.id = val;
   }
+  getAttribute(name: string): string | null {
+    return this.attrs.get(name) ?? null;
+  }
   removeAttribute(name: string): void {
     this.attrs.delete(name);
     if (name === "class") this.className = "";
@@ -204,7 +207,7 @@ export function prerenderRoute(bundle: CompiledBundle, routePath: string): strin
     addEventListener() {},
   };
 
-  const executableJs = bundle.js.replace(/\bexport\s+(?=(?:function|const|let|var|\{))/g, "");
+  const executableJs = bundle.ssgJs.replace(/\bexport\s+(?=(?:function|const|let|var|\{))/g, "");
   vm.runInNewContext(executableJs, {
     document,
     window: windowObj,

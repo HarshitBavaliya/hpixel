@@ -98,24 +98,168 @@ function hasTopLevelBooleanOp(expr: string): boolean {
   return false;
 }
 
-export function isTypeAssignable(actual: string, expected: string): boolean {
+export function isTypeAssignable(
+  actual: string,
+  expected: string,
+  typeDefs?: Map<string, Map<string, string>>
+): boolean {
   if (actual === "unknown" || expected === "any" || expected === "unknown") return true;
   const normExpected = expected.trim();
   if (normExpected.includes("|")) {
     return normExpected
       .split("|")
       .map((s) => s.trim())
-      .some((branch) => isTypeAssignable(actual, branch));
+      .some((branch) => isTypeAssignable(actual, branch, typeDefs));
   }
   if (normExpected.endsWith("[]") && actual === "array") return true;
   if (normExpected === "Array" && actual === "array") return true;
+  if (typeDefs?.has(normExpected) && actual === "object") return true;
   if (actual.includes("|")) {
     return actual
       .split("|")
       .map((s) => s.trim())
-      .every((branch) => isTypeAssignable(branch, normExpected));
+      .every((branch) => isTypeAssignable(branch, normExpected, typeDefs));
   }
   return actual === normExpected;
+}
+
+function splitTopLevelArgs(input: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let paren = 0;
+  let bracket = 0;
+  let brace = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i]!;
+    if (quote) {
+      cur += ch;
+      if (ch === quote && input[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === "(") paren++;
+    else if (ch === ")" && paren > 0) paren--;
+    else if (ch === "[") bracket++;
+    else if (ch === "]" && bracket > 0) bracket--;
+    else if (ch === "{") brace++;
+    else if (ch === "}" && brace > 0) brace--;
+    else if (ch === "," && paren === 0 && bracket === 0 && brace === 0) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function parseObjectLiteralEntries(expr: string): Map<string, string> | null {
+  const trimmed = expr.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null;
+  const inner = trimmed.slice(1, -1).trim();
+  if (!inner) return new Map();
+  const map = new Map<string, string>();
+  for (const part of splitTopLevelArgs(inner)) {
+    const colonIdx = part.indexOf(":");
+    if (colonIdx === -1) {
+      if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(part)) {
+        map.set(part, part);
+      }
+      continue;
+    }
+    const k = part.slice(0, colonIdx).trim().replace(/^["']|["']$/g, "");
+    const v = part.slice(colonIdx + 1).trim();
+    map.set(k, v);
+  }
+  return map;
+}
+
+function validateValueAgainstType(
+  rawExpr: string,
+  expectedType: string,
+  typeEnv: Map<string, string>,
+  typeDefs: Map<string, Map<string, string>>,
+  loc: { file: string; line: number; col: number },
+  label: string,
+  diagnostics: Diagnostic[],
+  code = "HP301"
+): void {
+  const normExpected = expectedType.trim();
+  const inferred = inferExprType(rawExpr, typeEnv);
+
+  if (!isTypeAssignable(inferred, normExpected, typeDefs)) {
+    diagnostics.push({
+      severity: "error",
+      code,
+      message: `Type '${inferred}' is not assignable to ${label} of type '${normExpected}'`,
+      file: loc.file,
+      line: loc.line,
+      col: loc.col,
+    });
+    return;
+  }
+
+  // Deep check object literal against interface/type alias
+  const fields = typeDefs.get(normExpected);
+  if (fields) {
+    const objEntries = parseObjectLiteralEntries(rawExpr);
+    if (objEntries) {
+      for (const [fName, fType] of fields) {
+        const valExpr = objEntries.get(fName);
+        if (valExpr === undefined) {
+          diagnostics.push({
+            severity: "error",
+            code,
+            message: `Missing property '${fName}: ${fType}' on ${label} of type '${normExpected}'`,
+            file: loc.file,
+            line: loc.line,
+            col: loc.col,
+          });
+        } else {
+          const valType = inferExprType(valExpr, typeEnv);
+          if (!isTypeAssignable(valType, fType, typeDefs)) {
+            diagnostics.push({
+              severity: "error",
+              code,
+              message: `Property '${fName}' expects '${fType}', got '${valType}'`,
+              file: loc.file,
+              line: loc.line,
+              col: loc.col,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Deep check array literal elements against Type[]
+  if (normExpected.endsWith("[]")) {
+    const elemType = normExpected.slice(0, -2).trim();
+    const trimmed = rawExpr.trim();
+    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+      const inner = trimmed.slice(1, -1).trim();
+      if (inner) {
+        for (const elemExpr of splitTopLevelArgs(inner)) {
+          validateValueAgainstType(
+            elemExpr,
+            elemType,
+            typeEnv,
+            typeDefs,
+            loc,
+            `${label} element`,
+            diagnostics,
+            code
+          );
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -175,19 +319,33 @@ export function collectReferencedIdentifiers(code: string): Set<string> {
 export function analyzeProgram(program: Program): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const availableComponents = new Set<string>(["Link"]);
+  const typeDefs = new Map<string, Map<string, string>>();
+
+  for (const t of program.types) {
+    const fMap = new Map<string, string>();
+    for (const f of t.fields) fMap.set(f.name, f.typeName);
+    typeDefs.set(t.name, fMap);
+  }
 
   for (const imp of program.imports) {
-    if (availableComponents.has(imp.name)) {
-      diagnostics.push({
-        severity: "error",
-        code: "HP001",
-        message: `Duplicate import '${imp.name}'`,
-        file: imp.span.file,
-        line: imp.span.line,
-        col: imp.span.col,
-      });
+    const localNames = [
+      ...(imp.defaultName ? [imp.defaultName] : []),
+      ...(imp.namespaceName ? [imp.namespaceName] : []),
+      ...imp.named.map((n) => n.local),
+    ];
+    for (const localName of localNames) {
+      if (availableComponents.has(localName)) {
+        diagnostics.push({
+          severity: "error",
+          code: "HP001",
+          message: `Duplicate import '${localName}'`,
+          file: imp.span.file,
+          line: imp.span.line,
+          col: imp.span.col,
+        });
+      }
+      availableComponents.add(localName);
     }
-    availableComponents.add(imp.name);
   }
 
   for (const st of program.stores) {
@@ -215,19 +373,28 @@ export function analyzeProgram(program: Program): Diagnostic[] {
   }
 
   for (const st of program.stores) {
-    analyzeStore(st, diagnostics);
+    analyzeStore(st, typeDefs, diagnostics);
   }
 
   for (const comp of program.components) {
-    analyzeComponent(comp, availableComponents, componentPropTypes, diagnostics);
+    analyzeComponent(comp, availableComponents, componentPropTypes, typeDefs, diagnostics);
   }
 
   return diagnostics;
 }
 
-function analyzeStore(store: StoreDecl, diagnostics: Diagnostic[]): void {
+function analyzeStore(
+  store: StoreDecl,
+  typeDefs: Map<string, Map<string, string>>,
+  diagnostics: Diagnostic[]
+): void {
   const typeEnv = new Map<string, string>();
   const stateTypes = new Map<string, string>();
+  const fnParamTypes = new Map<string, (string | null)[]>();
+
+  for (const fn of store.functions) {
+    fnParamTypes.set(fn.name, fn.paramTypes);
+  }
 
   for (const s of store.states) {
     const inferred = inferExprType(s.initExpr, typeEnv);
@@ -235,34 +402,34 @@ function analyzeStore(store: StoreDecl, diagnostics: Diagnostic[]): void {
     typeEnv.set(s.name, effective);
     if (s.typeAnnotation) {
       stateTypes.set(s.name, s.typeAnnotation);
-      if (!isTypeAssignable(inferred, s.typeAnnotation)) {
-        diagnostics.push({
-          severity: "error",
-          code: "HP301",
-          message: `Type '${inferred}' is not assignable to state '${s.name}: ${s.typeAnnotation}'`,
-          file: s.span.file,
-          line: s.span.line,
-          col: s.span.col,
-        });
-      }
+      validateValueAgainstType(
+        s.initExpr,
+        s.typeAnnotation,
+        typeEnv,
+        typeDefs,
+        s.span,
+        `state '${s.name}'`,
+        diagnostics
+      );
     }
   }
   for (const d of store.deriveds) {
     const inferred = inferExprType(d.expr, typeEnv);
     typeEnv.set(d.name, d.typeAnnotation ?? inferred);
-    if (d.typeAnnotation && !isTypeAssignable(inferred, d.typeAnnotation)) {
-      diagnostics.push({
-        severity: "error",
-        code: "HP301",
-        message: `Type '${inferred}' is not assignable to derived '${d.name}: ${d.typeAnnotation}'`,
-        file: d.span.file,
-        line: d.span.line,
-        col: d.span.col,
-      });
+    if (d.typeAnnotation) {
+      validateValueAgainstType(
+        d.expr,
+        d.typeAnnotation,
+        typeEnv,
+        typeDefs,
+        d.span,
+        `derived '${d.name}'`,
+        diagnostics
+      );
     }
   }
   for (const fn of store.functions) {
-    checkFunctionTypes(fn, stateTypes, typeEnv, diagnostics);
+    checkFunctionTypes(fn, stateTypes, typeEnv, typeDefs, fnParamTypes, diagnostics);
   }
 }
 
@@ -270,6 +437,8 @@ function checkFunctionTypes(
   fn: ComponentDecl["functions"][number],
   stateTypes: Map<string, string>,
   outerEnv: Map<string, string>,
+  typeDefs: Map<string, Map<string, string>>,
+  fnParamTypes: Map<string, (string | null)[]>,
   diagnostics: Diagnostic[]
 ): void {
   const localEnv = new Map(outerEnv);
@@ -280,7 +449,6 @@ function checkFunctionTypes(
     else localEnv.delete(pName);
   }
 
-  // Check `stateName = rhs` assignments
   const assignRe = /\b([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=(?![=>])\s*([^;\n}]+)/g;
   let m: RegExpExecArray | null;
   while ((m = assignRe.exec(fn.bodyCode)) !== null) {
@@ -289,7 +457,7 @@ function checkFunctionTypes(
     const expected = stateTypes.get(target);
     if (expected && !fn.params.includes(target)) {
       const actual = inferExprType(rhs, localEnv);
-      if (!isTypeAssignable(actual, expected)) {
+      if (!isTypeAssignable(actual, expected, typeDefs)) {
         diagnostics.push({
           severity: "error",
           code: "HP302",
@@ -302,12 +470,14 @@ function checkFunctionTypes(
     }
   }
 
+  checkCallArguments(fn.bodyCode, fnParamTypes, localEnv, typeDefs, fn.span, diagnostics);
+
   if (fn.returnType) {
     const retRe = /\breturn\s+([^;\n}]+)/g;
     while ((m = retRe.exec(fn.bodyCode)) !== null) {
       const expr = m[1]!.trim();
       const actual = inferExprType(expr, localEnv);
-      if (!isTypeAssignable(actual, fn.returnType)) {
+      if (!isTypeAssignable(actual, fn.returnType, typeDefs)) {
         diagnostics.push({
           severity: "error",
           code: "HP303",
@@ -321,17 +491,84 @@ function checkFunctionTypes(
   }
 }
 
+function checkCallArguments(
+  code: string,
+  fnParamTypes: Map<string, (string | null)[]>,
+  env: Map<string, string>,
+  typeDefs: Map<string, Map<string, string>>,
+  loc: { file: string; line: number; col: number },
+  diagnostics: Diagnostic[]
+): void {
+  const callRe = /\b([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(([^()]*)\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = callRe.exec(code)) !== null) {
+    const fnName = m[1]!;
+    const expectedParams = fnParamTypes.get(fnName);
+    if (!expectedParams) continue;
+    const rawArgs = m[2]!.trim() ? splitTopLevelArgs(m[2]!) : [];
+    for (let i = 0; i < Math.min(rawArgs.length, expectedParams.length); i++) {
+      const expected = expectedParams[i];
+      if (!expected) continue;
+      const actual = inferExprType(rawArgs[i]!, env);
+      if (!isTypeAssignable(actual, expected, typeDefs)) {
+        diagnostics.push({
+          severity: "error",
+          code: "HP305",
+          message: `Argument ${i + 1} of '${fnName}' expects '${expected}', got '${actual}'`,
+          file: loc.file,
+          line: loc.line,
+          col: loc.col,
+        });
+      }
+    }
+  }
+}
+
+function checkMemberAccesses(
+  expr: string,
+  env: Map<string, string>,
+  typeDefs: Map<string, Map<string, string>>,
+  loc: { file: string; line: number; col: number },
+  diagnostics: Diagnostic[]
+): void {
+  const propRe = /\b([a-zA-Z_$][a-zA-Z0-9_$]*)\.([a-zA-Z_$][a-zA-Z0-9_$]*)\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = propRe.exec(expr)) !== null) {
+    const objName = m[1]!;
+    const propName = m[2]!;
+    const objType = env.get(objName);
+    if (!objType) continue;
+    const fields = typeDefs.get(objType);
+    if (fields && !fields.has(propName)) {
+      diagnostics.push({
+        severity: "error",
+        code: "HP306",
+        message: `Property '${propName}' does not exist on type '${objType}'`,
+        file: loc.file,
+        line: loc.line,
+        col: loc.col,
+      });
+    }
+  }
+}
+
 function analyzeComponent(
   comp: ComponentDecl,
   availableComponents: Set<string>,
   componentPropTypes: Map<string, Map<string, string>>,
+  typeDefs: Map<string, Map<string, string>>,
   diagnostics: Diagnostic[]
 ): void {
   const declaredNames = new Map<string, { kind: string; line: number; col: number }>();
   const stateNames = new Set<string>();
   const stateTypes = new Map<string, string>();
   const typeEnv = new Map<string, string>();
+  const fnParamTypes = new Map<string, (string | null)[]>();
   const usedNames = new Set<string>();
+
+  for (const fn of comp.functions) {
+    fnParamTypes.set(fn.name, fn.paramTypes);
+  }
 
   function registerDecl(name: string, kind: string, line: number, col: number): void {
     const existing = declaredNames.get(name);
@@ -353,15 +590,16 @@ function analyzeComponent(
     registerDecl(p.name, "prop", p.span.line, p.span.col);
     const inferred = p.defaultExpr ? inferExprType(p.defaultExpr, typeEnv) : "unknown";
     typeEnv.set(p.name, p.typeAnnotation ?? inferred);
-    if (p.typeAnnotation && p.defaultExpr && !isTypeAssignable(inferred, p.typeAnnotation)) {
-      diagnostics.push({
-        severity: "error",
-        code: "HP301",
-        message: `Default value of type '${inferred}' is not assignable to prop '${p.name}: ${p.typeAnnotation}'`,
-        file: p.span.file,
-        line: p.span.line,
-        col: p.span.col,
-      });
+    if (p.typeAnnotation && p.defaultExpr) {
+      validateValueAgainstType(
+        p.defaultExpr,
+        p.typeAnnotation,
+        typeEnv,
+        typeDefs,
+        p.span,
+        `prop '${p.name}'`,
+        diagnostics
+      );
     }
     if (p.defaultExpr) {
       for (const ref of collectReferencedIdentifiers(p.defaultExpr)) usedNames.add(ref);
@@ -374,16 +612,15 @@ function analyzeComponent(
     typeEnv.set(s.name, s.typeAnnotation ?? inferred);
     if (s.typeAnnotation) {
       stateTypes.set(s.name, s.typeAnnotation);
-      if (!isTypeAssignable(inferred, s.typeAnnotation)) {
-        diagnostics.push({
-          severity: "error",
-          code: "HP301",
-          message: `Type '${inferred}' is not assignable to state '${s.name}: ${s.typeAnnotation}'`,
-          file: s.span.file,
-          line: s.span.line,
-          col: s.span.col,
-        });
-      }
+      validateValueAgainstType(
+        s.initExpr,
+        s.typeAnnotation,
+        typeEnv,
+        typeDefs,
+        s.span,
+        `state '${s.name}'`,
+        diagnostics
+      );
     }
     for (const ref of collectReferencedIdentifiers(s.initExpr)) usedNames.add(ref);
   }
@@ -391,15 +628,16 @@ function analyzeComponent(
     registerDecl(d.name, "derived", d.span.line, d.span.col);
     const inferred = inferExprType(d.expr, typeEnv);
     typeEnv.set(d.name, d.typeAnnotation ?? inferred);
-    if (d.typeAnnotation && !isTypeAssignable(inferred, d.typeAnnotation)) {
-      diagnostics.push({
-        severity: "error",
-        code: "HP301",
-        message: `Type '${inferred}' is not assignable to derived '${d.name}: ${d.typeAnnotation}'`,
-        file: d.span.file,
-        line: d.span.line,
-        col: d.span.col,
-      });
+    if (d.typeAnnotation) {
+      validateValueAgainstType(
+        d.expr,
+        d.typeAnnotation,
+        typeEnv,
+        typeDefs,
+        d.span,
+        `derived '${d.name}'`,
+        diagnostics
+      );
     }
     for (const ref of collectReferencedIdentifiers(d.expr)) usedNames.add(ref);
   }
@@ -409,7 +647,7 @@ function analyzeComponent(
   }
   for (const fn of comp.functions) {
     registerDecl(fn.name, "fn", fn.span.line, fn.span.col);
-    checkFunctionTypes(fn, stateTypes, typeEnv, diagnostics);
+    checkFunctionTypes(fn, stateTypes, typeEnv, typeDefs, fnParamTypes, diagnostics);
     for (const ref of collectReferencedIdentifiers(fn.bodyCode)) {
       if (!fn.params.includes(ref)) usedNames.add(ref);
     }
@@ -421,27 +659,43 @@ function analyzeComponent(
     for (const ref of collectReferencedIdentifiers(lc.bodyCode)) usedNames.add(ref);
   }
 
-  if (comp.view) {
-    walkView(comp.view, (node) => {
+  function visitViewScoped(nodes: ViewNode[], scopedEnv: Map<string, string>): void {
+    for (const node of nodes) {
       if (node.kind === "text") {
         for (const part of node.parts) {
           if (part.kind === "expr") {
+            checkMemberAccesses(part.expr, scopedEnv, typeDefs, node.span, diagnostics);
             for (const ref of collectReferencedIdentifiers(part.expr)) usedNames.add(ref);
           }
         }
       } else if (node.kind === "if") {
         for (const br of node.branches) {
           if (br.condition) {
+            checkMemberAccesses(br.condition, scopedEnv, typeDefs, br.span, diagnostics);
             for (const ref of collectReferencedIdentifiers(br.condition)) usedNames.add(ref);
           }
+          visitViewScoped(br.children, scopedEnv);
         }
       } else if (node.kind === "for") {
         for (const ref of collectReferencedIdentifiers(node.iterableExpr)) usedNames.add(ref);
+        const loopEnv = new Map(scopedEnv);
+        const listType = inferExprType(node.iterableExpr, scopedEnv);
+        if (listType.endsWith("[]")) {
+          loopEnv.set(node.itemVar, listType.slice(0, -2).trim());
+        }
+        if (node.indexVar) loopEnv.set(node.indexVar, "number");
         if (node.keyExpr) {
+          checkMemberAccesses(node.keyExpr, loopEnv, typeDefs, node.span, diagnostics);
           for (const ref of collectReferencedIdentifiers(node.keyExpr)) usedNames.add(ref);
         }
+        visitViewScoped(node.children, loopEnv);
+      } else if (node.kind === "router") {
+        for (const r of node.routes) visitViewScoped(r.children, scopedEnv);
       } else if (node.kind === "await") {
         for (const ref of collectReferencedIdentifiers(node.expr)) usedNames.add(ref);
+        if (node.pending) visitViewScoped(node.pending, scopedEnv);
+        if (node.thenBody) visitViewScoped(node.thenBody, scopedEnv);
+        if (node.errorBody) visitViewScoped(node.errorBody, scopedEnv);
       } else if (node.kind === "element") {
         if (node.isComponent && !availableComponents.has(node.tag)) {
           diagnostics.push({
@@ -453,26 +707,28 @@ function analyzeComponent(
             col: node.span.col,
           });
         }
-
         const expectedPropTypes = node.isComponent ? componentPropTypes.get(node.tag) : undefined;
         for (const attr of node.attrs) {
           if (expectedPropTypes && attr.kind === "attr" && attr.valueExpr) {
             const expectedType = expectedPropTypes.get(attr.name);
             if (expectedType) {
-              const actualType = inferExprType(attr.valueExpr, typeEnv);
-              if (!isTypeAssignable(actualType, expectedType)) {
-                diagnostics.push({
-                  severity: "error",
-                  code: "HP304",
-                  message: `Prop '${attr.name}' on '${node.tag}' expects '${expectedType}', got '${actualType}'`,
-                  file: attr.span.file,
-                  line: attr.span.line,
-                  col: attr.span.col,
-                });
-              }
+              validateValueAgainstType(
+                attr.valueExpr,
+                expectedType,
+                scopedEnv,
+                typeDefs,
+                attr.span,
+                `prop '${attr.name}' on '${node.tag}'`,
+                diagnostics,
+                "HP304"
+              );
             }
           }
+          if (attr.kind === "event" && attr.valueExpr) {
+            checkCallArguments(attr.valueExpr, fnParamTypes, scopedEnv, typeDefs, attr.span, diagnostics);
+          }
           if (attr.valueExpr) {
+            checkMemberAccesses(attr.valueExpr, scopedEnv, typeDefs, attr.span, diagnostics);
             const trimmed = attr.valueExpr.trim();
             if (
               ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
@@ -481,6 +737,7 @@ function analyzeComponent(
             ) {
               for (const part of parseInterpolatedText(trimmed.slice(1, -1))) {
                 if (part.kind === "expr") {
+                  checkMemberAccesses(part.expr, scopedEnv, typeDefs, attr.span, diagnostics);
                   for (const ref of collectReferencedIdentifiers(part.expr)) usedNames.add(ref);
                 }
               }
@@ -512,8 +769,6 @@ function analyzeComponent(
             }
           }
         }
-
-        // Accessibility smart checks on HTML elements
         if (!node.isComponent) {
           const attrNames = new Set(node.attrs.map((a) => a.name));
           if (node.tag === "img" && !attrNames.has("alt")) {
@@ -548,8 +803,13 @@ function analyzeComponent(
             });
           }
         }
+        visitViewScoped(node.children, scopedEnv);
       }
-    });
+    }
+  }
+
+  if (comp.view) {
+    visitViewScoped(comp.view, typeEnv);
   }
 
   for (const s of comp.states) {

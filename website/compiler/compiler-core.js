@@ -10,22 +10,23 @@ export function compileSingleModule(source, filePath, options) {
     const diagnostics = analyzeProgram(program);
     const lines = [];
     lines.push({
-        text: `import { __injectStyle, __createScope, __onCleanup, __runInScope, $state, $derived, $effect, $resource, __el, __text, __attr, __classToggle, __styleProp, __on, __bindValue, __bindChecked, __if, __for, __forKeyed, __await, __router, __transition, $route, $navigate, Link, $mount } from ${JSON.stringify(options.runtimeImport)};`,
+        text: `import { __injectStyle, __createScope, __onCleanup, __runInScope, $state, $derived, $effect, $resource, __el, __text, __attr, __classToggle, __styleProp, __on, __bindValue, __bindChecked, __if, __for, __forKeyed, __await, __router, __transition, $route, $navigate, Link, $mount, $hydrateIslands } from ${JSON.stringify(options.runtimeImport)};`,
     });
     for (const imp of program.imports) {
         lines.push({
-            text: `import { ${imp.name} } from ${JSON.stringify(imp.source)};`,
+            text: formatEsImport(imp),
             span: imp.span,
         });
     }
     const allCss = [];
     const exportedNames = [];
+    const islandNames = new Set(program.components.filter((c) => c.isIsland).map((c) => c.name));
     for (const store of program.stores) {
         emitStore(store, lines);
         exportedNames.push(store.name);
     }
     for (const comp of program.components) {
-        const compiled = emitComponent(comp, filePath, lines);
+        const compiled = emitComponent(comp, filePath, lines, islandNames);
         if (compiled.scopedCss) {
             allCss.push(`/* ${comp.name} (${compiled.scopeId}) */\n${compiled.scopedCss}`);
         }
@@ -72,6 +73,15 @@ export function compileLoadedModules(modules, entryFile, options = {}) {
     const appComp = entryMod.program.components.find((c) => c.name === "App") ??
         entryMod.program.components[entryMod.program.components.length - 1];
     const lines = [];
+    const externalJsImports = [];
+    for (const mod of modules) {
+        for (const imp of mod.program.imports) {
+            if (imp.kind === "js") {
+                externalJsImports.push({ fromFile: mod.file, source: imp.source });
+                lines.push({ text: formatEsImport(imp), span: imp.span });
+            }
+        }
+    }
     for (const rtLine of HPIXEL_RUNTIME_JS.trim().split("\n")) {
         lines.push({ text: rtLine });
     }
@@ -79,6 +89,13 @@ export function compileLoadedModules(modules, entryFile, options = {}) {
     lines.push({ text: "// --- Compiled HPixel Stores & Components ---" });
     const allCssChunks = [];
     const exportedNames = [];
+    const islandNames = new Set();
+    for (const mod of modules) {
+        for (const comp of mod.program.components) {
+            if (comp.isIsland)
+                islandNames.add(comp.name);
+        }
+    }
     const sm = new SourceMapBuilder();
     const sourceNameMap = new Map();
     for (const mod of modules) {
@@ -89,21 +106,40 @@ export function compileLoadedModules(modules, entryFile, options = {}) {
             exportedNames.push(store.name);
         }
         for (const comp of mod.program.components) {
-            const compiled = emitComponent(comp, mod.file, lines);
+            const compiled = emitComponent(comp, mod.file, lines, islandNames);
             if (compiled.scopedCss) {
                 allCssChunks.push(`/* ${comp.name} (${compiled.scopeId}) */\n${compiled.scopedCss}`);
             }
             exportedNames.push(comp.name);
         }
     }
+    const uniqueExports = Array.from(new Set(exportedNames));
+    const islandList = Array.from(islandNames);
+    const ssgLines = [
+        ...lines,
+        { text: "" },
+        { text: `export { ${uniqueExports.join(", ")} };` },
+        { text: `if (typeof document !== "undefined") {` },
+        { text: `  const target = document.getElementById("app");` },
+        { text: `  if (target) $mount(${appComp.name}, target);` },
+        { text: `}` },
+    ];
     lines.push({ text: "" });
-    lines.push({ text: `export { ${Array.from(new Set(exportedNames)).join(", ")} };` });
-    lines.push({ text: `if (typeof document !== "undefined") {` });
-    lines.push({ text: `  const target = document.getElementById("app");` });
-    lines.push({ text: `  if (target) $mount(${appComp.name}, target);` });
-    lines.push({ text: `}` });
+    lines.push({ text: `export { ${uniqueExports.join(", ")} };` });
+    if (options.islands && islandList.length > 0) {
+        lines.push({ text: `if (typeof document !== "undefined") {` });
+        lines.push({ text: `  $hydrateIslands({ ${islandList.join(", ")} });` });
+        lines.push({ text: `}` });
+    }
+    else {
+        lines.push({ text: `if (typeof document !== "undefined") {` });
+        lines.push({ text: `  const target = document.getElementById("app");` });
+        lines.push({ text: `  if (target) $mount(${appComp.name}, target);` });
+        lines.push({ text: `}` });
+    }
     lines.push({ text: `//# sourceMappingURL=app.js.map` });
     const js = buildJsAndSourceMap(lines, sm, sourceNameMap);
+    const ssgJs = ssgLines.map((l) => l.text).join("\n") + "\n";
     const combinedCss = allCssChunks.join("\n\n");
     const pageTitle = options.title ?? `${appComp.name} — HPixel App`;
     const html = generateHtmlShell(pageTitle);
@@ -111,11 +147,32 @@ export function compileLoadedModules(modules, entryFile, options = {}) {
         entryFile,
         entryComponent: appComp.name,
         js,
+        ssgJs,
         sourceMap: sm.toJSON("app.js"),
         css: combinedCss,
         html,
+        externalJsImports,
+        islandComponents: islandList,
         diagnostics,
     };
+}
+function formatEsImport(imp) {
+    if (imp.namespaceName) {
+        return `import * as ${imp.namespaceName} from ${JSON.stringify(imp.source)};`;
+    }
+    const namedStr = imp.named.length > 0
+        ? `{ ${imp.named.map((n) => (n.imported === n.local ? n.imported : `${n.imported} as ${n.local}`)).join(", ")} }`
+        : "";
+    if (imp.defaultName && namedStr) {
+        return `import ${imp.defaultName}, ${namedStr} from ${JSON.stringify(imp.source)};`;
+    }
+    if (imp.defaultName) {
+        return `import ${imp.defaultName} from ${JSON.stringify(imp.source)};`;
+    }
+    if (namedStr) {
+        return `import ${namedStr} from ${JSON.stringify(imp.source)};`;
+    }
+    return `import ${JSON.stringify(imp.source)};`;
 }
 function buildJsAndSourceMap(lines, sm, sourceNameMap) {
     const outLines = [];
@@ -186,7 +243,7 @@ function emitStore(store, out) {
     out.push({ text: `  return { ${members.join(", ")} };` });
     out.push({ text: `})();` });
 }
-function emitComponent(comp, file, out) {
+function emitComponent(comp, file, out, islandNames = new Set()) {
     const scopeId = hashComponentScope(file, comp.name);
     const hasStyles = comp.styles.length > 0;
     const scopedCss = hasStyles
@@ -298,9 +355,11 @@ function emitComponent(comp, file, out) {
     function emitElementNode(node, parentVar, ctx, indent, target) {
         if (node.isComponent) {
             const propEntries = [];
+            const staticPropEntries = [];
             const hasClassAttr = node.attrs.some((a) => a.kind === "attr" && a.name === "class");
             if (node.classes.length > 0 && !hasClassAttr) {
                 propEntries.push(`class: ${JSON.stringify(node.classes.join(" "))}`);
+                staticPropEntries.push(`class: ${JSON.stringify(node.classes.join(" "))}`);
             }
             for (const attr of node.attrs) {
                 if (attr.kind === "attr") {
@@ -311,18 +370,34 @@ function emitComponent(comp, file, out) {
                     }
                     const val = attr.valueExpr ? compileValueExpr(attr.valueExpr, ctx) : "true";
                     propEntries.push(`get ${attr.name}() { return (${val}); }`);
+                    staticPropEntries.push(`${attr.name}: (${val})`);
                 }
                 else if (attr.kind === "event") {
                     const handler = buildEventHandler(attr.valueExpr ?? "() => {}", ctx, fnNames);
                     propEntries.push(`${JSON.stringify("on:" + attr.name)}: ${handler}`);
                 }
             }
+            let mountTarget = parentVar;
+            if (islandNames.has(node.tag)) {
+                const hostVar = nextVar("island");
+                target.push({
+                    text: `${indent}const ${hostVar} = __el("div", null, [], null);`,
+                    span: node.span,
+                });
+                target.push({ text: `${indent}${hostVar}.setAttribute("data-hp-island", ${JSON.stringify(node.tag)});` });
+                if (staticPropEntries.length > 0) {
+                    target.push({
+                        text: `${indent}${hostVar}.setAttribute("data-hp-props", JSON.stringify({ ${staticPropEntries.join(", ")} }));`,
+                    });
+                }
+                mountTarget = hostVar;
+            }
             if (node.children.length > 0) {
                 const slotParent = nextVar("slot");
                 const slotLines = [];
                 emitViewNodes(node.children, slotParent, ctx, `${indent}  `, slotLines);
                 target.push({
-                    text: `${indent}${node.tag}(${parentVar}, { ${propEntries.join(", ")} }, (${slotParent}) => {`,
+                    text: `${indent}${node.tag}(${mountTarget}, { ${propEntries.join(", ")} }, (${slotParent}) => {`,
                     span: node.span,
                 });
                 target.push(...slotLines);
@@ -330,9 +405,12 @@ function emitComponent(comp, file, out) {
             }
             else {
                 target.push({
-                    text: `${indent}${node.tag}(${parentVar}, { ${propEntries.join(", ")} }, null);`,
+                    text: `${indent}${node.tag}(${mountTarget}, { ${propEntries.join(", ")} }, null);`,
                     span: node.span,
                 });
+            }
+            if (islandNames.has(node.tag)) {
+                target.push({ text: `${indent}${parentVar}.appendChild(${mountTarget});` });
             }
             return;
         }

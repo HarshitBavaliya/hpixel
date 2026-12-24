@@ -30,6 +30,8 @@ export function compileVirtualProject(files, entryFile = "App.hp", options = {})
         const program = parse(source, clean);
         const baseDir = clean.includes("/") ? clean.slice(0, clean.lastIndexOf("/")) : "";
         for (const imp of program.imports) {
+            if (imp.kind !== "hp")
+                continue;
             const target = resolveVirtualImport(baseDir, imp.source);
             visit(target);
         }

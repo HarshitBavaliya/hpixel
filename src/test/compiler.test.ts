@@ -141,7 +141,8 @@ test("compileProject resolves multi-file imports cleanly", () => {
 test("generateGujaratiBridgeScript outputs valid GujaratiLang bridge script", () => {
   const script = generateGujaratiBridgeScript({ appName: "App", distDir: ".", port: 8080 });
   assert.ok(script.includes("aavo"));
-  assert.ok(script.includes("web_server_scaffold(8080"));
+  assert.ok(script.includes("hpixel_serve(0"));
+  assert.ok(script.includes("hpixel_ws_broadcast"));
   assert.ok(script.includes("aavjo"));
 });
 
@@ -223,4 +224,60 @@ test("parser and codegen support keyed for loops (by keyExpr) and persistent Guj
   const rpc = generateGujaratiRpcClient("http://127.0.0.1:8080");
   assert.ok(rpc.includes("/api/state/set"));
   assert.ok(rpc.includes("/api/ai/stream"));
+  assert.ok(rpc.includes("subscribeStore"));
+  assert.ok(rpc.includes("streamChat"));
+});
+
+test("supports JS/NPM imports, interface/object types, call arg checks, and member typo checks", () => {
+  const prog = parse(
+    `
+    import dayjs from "dayjs"
+    import { format as fmtDate } from "./utils.js"
+    import * as Icons from "lucide"
+
+    interface Task {
+      id: number
+      title: string
+    }
+
+    component App() {
+      state badTask: Task = { id: "wrong", title: 123 }
+      state tasks: Task[] = [{ id: 1, title: "Valid" }]
+
+      fn addNote(label: string) {
+        return label
+      }
+
+      view {
+        div {
+          p { "{fmtDate(dayjs())}" }
+          Icons.Check()
+          button(on:click = addNote(99)) { "Bad Call" }
+          for (t in tasks by t.id) {
+            span { "{t.titl}" }
+          }
+        }
+      }
+    }
+    `,
+    "InteropTyped.hp"
+  );
+
+  assert.equal(prog.imports.length, 3);
+  assert.equal(prog.imports[0]!.kind, "js");
+  assert.equal(prog.imports[1]!.named[0]?.local, "fmtDate");
+  assert.equal(prog.imports[2]!.namespaceName, "Icons");
+
+  const diags = analyzeProgram(prog);
+  const codes = diags.map((d) => d.code);
+  assert.ok(codes.includes("HP301")); // badTask field mismatches
+  assert.ok(codes.includes("HP305")); // addNote(99) expects string
+  assert.ok(codes.includes("HP306")); // t.titl does not exist on Task
+
+  const viteOut = hpixelPlugin().transform?.(
+    `import dayjs from "dayjs"\nimport { fmt as formatTime } from "./time.js"\ncomponent Clock() { view { p { "{formatTime(dayjs())}" } } }`,
+    "/src/Clock.hp"
+  );
+  assert.ok(viteOut && viteOut.code.includes('import dayjs from "dayjs";'));
+  assert.ok(viteOut && viteOut.code.includes('import { fmt as formatTime } from "./time.js";'));
 });

@@ -5,148 +5,169 @@ export interface GjBridgeOptions {
   appName: string;
   distDir: string;
   port?: number;
-  liveWaitMs?: number;
 }
 
 /**
- * Generates a quick-check GujaratiLang (`.gj`) bridge script
- * verified against GujaratiLang v5.8.0+ built-ins (`hpixel_parse_meta`, `hpixel_serve`).
+ * Generates a GujaratiLang v6.0.0 quick-check bridge script (`server.gj`)
+ * using `hpixel_serve`, `hpixel_watch_check`, `hpixel_ws_broadcast`, and `file_vancho`.
  */
 export function generateGujaratiBridgeScript(options: GjBridgeOptions): string {
   const port = options.port ?? 8080;
-  const liveWaitMs = options.liveWaitMs ?? 25;
   const relDist = options.distDir.replace(/\\/g, "/");
 
   return `// Auto-generated HPixel <-> GujaratiLang v6.0.0 Bridge Check
-// Run with: gujarati server.gj
+// Run with: D:\\gujaratilang\\build\\gujarati.exe server.gj
 
 aavo
-  chhapo "=== HPixel + GujaratiLang v6.0.0 Fullstack + AI Studio Bridge ===";
+  chhapo "=== HPixel + GujaratiLang v6.0.0 Fullstack Bridge ===";
   chhapo "App: ${options.appName}";
 
-  server = web_server_scaffold(${port}, "127.0.0.1");
-  router = web_router_create();
-  health = web_api_endpoint(router, "GET", "/api/health", "handle_health");
-  rpc_ep = web_api_endpoint(router, "POST", "/api/rpc/action", "handle_rpc");
-  ai_ep = web_api_endpoint(router, "GET", "/api/ai/stream", "handle_ai_stream");
-  static_cfg = web_static_serve(router, "/", "${relDist}");
+  watch_info = hpixel_watch_check("${relDist}/index.html", -1);
+  meta = hpixel_parse_meta("App.hp");
+  srv = hpixel_serve(0, "${relDist}", {
+    "app_name": "${options.appName}",
+    "once": 1
+  });
+  ws_res = hpixel_ws_broadcast("${options.appName}", "bridge_ready");
 
-  meta = hpixel_parse_meta("component ${options.appName} { state ready = 1 }");
-  html_preview = file_vancho("${relDist}/index.html");
-  live_res = http_live_serve_once(0, "{\\"service\\":\\"hpixel-gujaratilang\\",\\"app\\":\\"${options.appName}\\",\\"version\\":\\"5.8.0\\",\\"status\\":\\"ok\\"}", ${liveWaitMs});
-
-  chhapo "Server status: " + server["status"] + " on http://" + server["host"] + ":${port}";
-  chhapo "Component: " + meta["component"];
-  chhapo "Static dir: " + static_cfg["directory"];
-  chhapo "HTML bytes:";
-  chhapo lambai(html_preview);
-  chhapo "Registered routes: " + health["method"] + " " + health["path"] + ", " + rpc_ep["method"] + " " + rpc_ep["path"] + ", " + ai_ep["path"];
-  chhapo "Live RPC socket bound:";
-  chhapo live_res["bound"];
+  chhapo "Target port for live server: ${port}";
+  chhapo "Component meta:";
+  chhapo meta["component"];
+  chhapo "index.html exists:";
+  chhapo watch_info["exists"];
+  chhapo "index.html bytes:";
+  chhapo watch_info["size"];
+  chhapo "hpixel_serve requests served (SPA + RPC + AI SSE):";
+  chhapo srv["requests_served"];
+  chhapo "RFC 6455 /ws/hpixel broadcast ok:";
+  chhapo ws_res["ws_ok"];
 aavjo
 `;
 }
 
 /**
- * Generates a persistent SPA + JSON RPC + AI SSE GujaratiLang backend server (`server-live.gj`)
- * backed natively by GujaratiLang v5.8.0 `hpixel_serve`.
+ * Generates a persistent GujaratiLang v6.0.0 fullstack SPA + RPC + WebSocket + AI SSE server (`server-live.gj`).
  */
 export function generateGujaratiLiveServerScript(
   appName: string,
   port = 8080,
-  maxRequests = 10000,
-  timeoutMs = 3600000
+  maxRequests = 10000
 ): string {
-  void timeoutMs;
-  return `// Persistent GujaratiLang v5.8.0 HPixel SPA + RPC + AI SSE Server for ${appName}
-// Start with: gujarati server-live.gj
+  return `// Persistent GujaratiLang v6.0.0 Fullstack Server for ${appName}
+// Start with: D:\\gujaratilang\\build\\gujarati.exe server-live.gj
+// Serves static SPA, /api/health, /api/rpc/*, /ws/hpixel, and /api/ai/stream
 
 aavo
-  chhapo "Starting persistent GujaratiLang HPixel+AI backend for ${appName} on http://127.0.0.1:${port}";
-  chhapo "Endpoints: / (SPA), /api/health, /api/state/set, /api/state/get, /api/rpc/:action, /api/ai/stream (SSE)";
+  chhapo "Starting GujaratiLang v6.0.0 HPixel Server for ${appName} on http://127.0.0.1:${port}";
   srv = hpixel_serve(${port}, ".", {
     "app_name": "${appName}",
     "once": 0,
     "max_requests": ${maxRequests}
   });
-  chhapo "GujaratiLang server stopped. Requests served:";
+  chhapo "GujaratiLang HPixel server stopped. Requests served:";
   chhapo srv["requests_served"];
 aavjo
 `;
 }
 
+/**
+ * Generates the ES6 GujaratiLang v6.0.0 client SDK (`gj-rpc.js`) with
+ * `health()`, `saveState()`, `loadState()`, `subscribeStore()`, and `streamChat()`.
+ */
 export function generateGujaratiRpcClient(baseUrl = "http://127.0.0.1:8080"): string {
-  const wsBase = baseUrl.replace(/^http:/, "ws:").replace(/^https:/, "wss:");
-  return `// Auto-generated HPixel v6.0.0 <-> GujaratiLang Reactive + WS + AI RPC Client
+  return `// Auto-generated HPixel <-> GujaratiLang v6.0.0 RPC & AI Streaming Client
 export function createGjClient(baseUrl = ${JSON.stringify(baseUrl)}) {
+  const cleanBase = baseUrl.replace(/\\/+$/, "");
+
   return {
     async health() {
-      const res = await fetch(\`\${baseUrl}/api/health\`);
+      const res = await fetch(\`\${cleanBase}/api/health\`);
       if (!res.ok) throw new Error(\`GujaratiLang health check failed: \${res.status}\`);
       return res.json();
     },
-    async saveState(username, statePayload) {
-      const res = await fetch(\`\${baseUrl}/api/state/set\`, {
+
+    async saveState(username, statePayload = {}) {
+      const res = await fetch(\`\${cleanBase}/api/state/set\`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: username, data: statePayload }),
+        body: JSON.stringify({ username, ...statePayload }),
       });
       if (!res.ok) throw new Error(\`GujaratiLang save failed: \${res.status}\`);
       return res.json();
     },
+
     async loadState(username) {
-      const res = await fetch(\`\${baseUrl}/api/state/get?key=\${encodeURIComponent(username)}\`);
+      const res = await fetch(\`\${cleanBase}/api/progress/load?username=\${encodeURIComponent(username)}\`);
       if (!res.ok) throw new Error(\`GujaratiLang load failed: \${res.status}\`);
       return res.json();
     },
-    async callRpc(action, payload) {
-      const res = await fetch(\`\${baseUrl}/api/rpc/\${encodeURIComponent(action)}\`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload || {}),
-      });
-      if (!res.ok) throw new Error(\`GujaratiLang RPC failed: \${res.status}\`);
-      return res.json();
-    },
-    async ragQuery(query) {
-      return this.callRpc("rag_query", { query });
-    },
-    async streamChat(prompt, onToken) {
-      const res = await fetch(\`\${baseUrl}/api/ai/stream?prompt=\${encodeURIComponent(prompt || "Namaste")}\`);
-      if (!res.ok) throw new Error(\`GujaratiLang AI stream failed: \${res.status}\`);
-      if (res.body && typeof res.body.getReader === "function") {
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let full = "";
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value, { stream: true });
-          full += chunk;
-          if (onToken) onToken(chunk);
-        }
-        return full;
-      }
-      const txt = await res.text();
-      if (onToken) onToken(txt);
-      return txt;
-    },
+
     subscribeStore(storeName, onDelta, onError) {
-      const wsUrl = \`${wsBase}/ws/hpixel?store=\${encodeURIComponent(storeName || "default")}\`;
-      if (typeof WebSocket !== "undefined") {
-        const ws = new WebSocket(wsUrl);
-        ws.onmessage = (ev) => {
-          try { onDelta(JSON.parse(String(ev.data))); } catch { onDelta({ raw: ev.data }); }
-        };
-        if (onError) ws.onerror = onError;
-        return () => ws.close();
+      if (typeof WebSocket === "undefined") {
+        throw new Error("WebSocket is not available in this environment");
       }
-      return () => {};
+      const wsUrl = cleanBase.replace(/^http/, "ws") + "/ws/hpixel?store=" + encodeURIComponent(storeName);
+      const ws = new WebSocket(wsUrl);
+      ws.addEventListener("message", (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.data));
+          onDelta(parsed);
+        } catch {
+          onDelta({ raw: ev.data });
+        }
+      });
+      if (onError) {
+        ws.addEventListener("error", onError);
+      }
+      return () => {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close();
+        }
+      };
     },
-    async getLeaderboard() {
-      const res = await fetch(\`\${baseUrl}/api/rpc/leaderboard\`, { method: "POST", body: "{}" });
-      if (!res.ok) throw new Error(\`GujaratiLang leaderboard failed: \${res.status}\`);
-      return res.json();
+
+    async streamChat(prompt, onToken) {
+      const url = \`\${cleanBase}/api/ai/stream?prompt=\${encodeURIComponent(prompt)}\`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(\`GujaratiLang AI stream failed: \${res.status}\`);
+      if (!res.body || typeof res.body.getReader !== "function") {
+        const text = await res.text();
+        if (onToken) onToken(text);
+        return text;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let fullText = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split(/\\r?\\n\\r?\\n/);
+        buffer = events.pop() || "";
+
+        for (const evt of events) {
+          for (const line of evt.split(/\\r?\\n/)) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const obj = JSON.parse(payload);
+              const tok = obj.token ?? obj.delta ?? obj.text ?? "";
+              if (tok) {
+                fullText += tok;
+                if (onToken) onToken(tok);
+              }
+            } catch {
+              fullText += payload;
+              if (onToken) onToken(payload);
+            }
+          }
+        }
+      }
+      return fullText;
     }
   };
 }

@@ -60,6 +60,7 @@ export function loadModuleGraph(entryFile: string): LoadedModule[] {
     const program = parse(source, abs);
 
     for (const imp of program.imports) {
+      if (imp.kind !== "hp") continue;
       const target = path.resolve(path.dirname(abs), imp.source);
       visit(target);
     }

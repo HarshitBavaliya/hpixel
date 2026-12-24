@@ -15,7 +15,7 @@ function printHelp(): void {
   console.log(`HPixel v${VERSION} — Fine-grained reactive frontend language
 
 Usage:
-  hpixel build <entry.hp> [--out <dir>] [--ssg] [--routes /,/docs] [--gj]
+  hpixel build <entry.hp> [--out <dir>] [--ssg] [--islands] [--routes /,/docs] [--gj]
   hpixel dev <entry.hp> [--port <3000>]              Start live-reload dev server
   hpixel check <entry.hp>                            Run static & accessibility diagnostics
   hpixel fmt <file_or_dir> [--check]                 Format .hp source files
@@ -243,13 +243,26 @@ function main(): void {
     const outDir = path.resolve(outIdx !== -1 && args[outIdx + 1] ? args[outIdx + 1]! : "dist");
     const withGj = args.includes("--gj");
     const withSsg = args.includes("--ssg");
+    const withIslands = args.includes("--islands");
     const routesIdx = args.indexOf("--routes");
 
-    const bundle = compileProject(entry);
+    const bundle = compileProject(entry, { islands: withIslands });
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, "app.js"), bundle.js, "utf8");
     fs.writeFileSync(path.join(outDir, "app.js.map"), JSON.stringify(bundle.sourceMap), "utf8");
     fs.writeFileSync(path.join(outDir, "styles.css"), bundle.css, "utf8");
+
+    // Copy any relative local JS/MJS helper modules imported by .hp files
+    for (const extImp of bundle.externalJsImports) {
+      if (extImp.source.startsWith("./") || extImp.source.startsWith("../")) {
+        const srcFile = path.resolve(path.dirname(extImp.fromFile), extImp.source);
+        const destFile = path.resolve(outDir, extImp.source);
+        if (fs.existsSync(srcFile) && destFile.startsWith(outDir)) {
+          fs.mkdirSync(path.dirname(destFile), { recursive: true });
+          fs.copyFileSync(srcFile, destFile);
+        }
+      }
+    }
 
     if (withSsg) {
       const routes =

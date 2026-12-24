@@ -236,24 +236,90 @@ export function parse(source, file = "<input>") {
     }
     function parseProgram() {
         const imports = [];
+        const types = [];
         const stores = [];
         const components = [];
         while (!check("eof")) {
             if (check("ident", "import")) {
                 imports.push(parseImport());
             }
+            else if (check("ident", "type") || check("ident", "interface")) {
+                types.push(parseTypeAlias());
+            }
             else if (check("ident", "store")) {
                 stores.push(parseStore());
             }
-            else if (check("ident", "component")) {
+            else if (check("ident", "island") || check("ident", "component")) {
                 components.push(parseComponent());
             }
             else {
                 const tok = peek();
-                throw new ParseError(file, tok.line, tok.col, `Expected 'import', 'store', or 'component', got '${tok.value || tok.kind}'`);
+                throw new ParseError(file, tok.line, tok.col, `Expected 'import', 'type', 'interface', 'store', or 'component', got '${tok.value || tok.kind}'`);
             }
         }
-        return { file, imports, stores, components };
+        return { file, imports, types, stores, components };
+    }
+    function parseTypeAlias() {
+        const startTok = advance(); // 'type' or 'interface'
+        const nameTok = expect("ident", undefined, "Expected type name");
+        if (startTok.value === "type") {
+            expect("punct", "=", "Expected '=' in type alias");
+        }
+        const fields = [];
+        const rawStart = peek().start;
+        if (match("punct", "{")) {
+            while (!check("punct", "}") && !check("eof")) {
+                const fieldTok = expect("ident", undefined, "Expected field name");
+                expect("punct", ":", "Expected ':' after field name");
+                const fieldType = readFieldTypeAnnotation();
+                fields.push({ name: fieldTok.value, typeName: fieldType });
+                match("punct", ",") || match("punct", ";");
+            }
+            const endTok = expect("punct", "}", "Expected '}' to close type definition");
+            const rawType = source.slice(rawStart, endTok.end).trim();
+            consumeOptionalSemi();
+            return { name: nameTok.value, fields, rawType, span: spanFrom(startTok, endTok) };
+        }
+        const rawType = readDeclarationExpression();
+        consumeOptionalSemi();
+        return { name: nameTok.value, fields, rawType, span: spanFrom(startTok) };
+    }
+    function readFieldTypeAnnotation() {
+        const startTok = peek();
+        let angle = 0;
+        let paren = 0;
+        let bracket = 0;
+        const typeStart = startTok.start;
+        while (!check("eof")) {
+            const tok = peek();
+            if (angle === 0 && paren === 0 && bracket === 0) {
+                if (tok.kind === "punct" && (tok.value === "," || tok.value === ";" || tok.value === "}")) {
+                    break;
+                }
+                if (pos > 0 && tok.line > prev().line && tok.kind === "ident") {
+                    break;
+                }
+            }
+            if (tok.kind === "punct") {
+                if (tok.value === "<")
+                    angle++;
+                else if (tok.value === ">" && angle > 0)
+                    angle--;
+                else if (tok.value === "(")
+                    paren++;
+                else if (tok.value === ")" && paren > 0)
+                    paren--;
+                else if (tok.value === "[")
+                    bracket++;
+                else if (tok.value === "]" && bracket > 0)
+                    bracket--;
+            }
+            advance();
+        }
+        if (peek().start === typeStart) {
+            throw new ParseError(file, startTok.line, startTok.col, "Expected field type");
+        }
+        return source.slice(typeStart, prev().end).trim();
     }
     function parseStore() {
         const startTok = expect("ident", "store");
@@ -293,18 +359,61 @@ export function parse(source, file = "<input>") {
     }
     function parseImport() {
         const startTok = expect("ident", "import");
-        const nameTok = expect("ident", undefined, "Expected component name after 'import'");
+        let defaultName = null;
+        let namespaceName = null;
+        const named = [];
+        if (match("punct", "*")) {
+            expect("ident", "as", "Expected 'as' after '*' in import");
+            namespaceName = expect("ident", undefined, "Expected namespace alias").value;
+        }
+        else if (match("punct", "{")) {
+            while (!check("punct", "}") && !check("eof")) {
+                const impTok = expect("ident", undefined, "Expected imported identifier");
+                let local = impTok.value;
+                if (match("ident", "as")) {
+                    local = expect("ident", undefined, "Expected alias after 'as'").value;
+                }
+                named.push({ imported: impTok.value, local });
+                if (!match("punct", ","))
+                    break;
+            }
+            expect("punct", "}", "Expected '}' after named imports");
+        }
+        else {
+            defaultName = expect("ident", undefined, "Expected import name").value;
+            if (match("punct", ",") && match("punct", "{")) {
+                while (!check("punct", "}") && !check("eof")) {
+                    const impTok = expect("ident", undefined, "Expected imported identifier");
+                    let local = impTok.value;
+                    if (match("ident", "as")) {
+                        local = expect("ident", undefined, "Expected alias after 'as'").value;
+                    }
+                    named.push({ imported: impTok.value, local });
+                    if (!match("punct", ","))
+                        break;
+                }
+                expect("punct", "}", "Expected '}' after named imports");
+            }
+        }
         expect("ident", "from", "Expected 'from' in import declaration");
         const sourceTok = expect("string", undefined, "Expected module path string");
         consumeOptionalSemi();
+        const kind = sourceTok.value.endsWith(".hp") ? "hp" : "js";
+        const primaryName = defaultName ?? namespaceName ?? named[0]?.local ?? "";
         return {
-            name: nameTok.value,
+            kind,
+            defaultName,
+            namespaceName,
+            named,
+            name: primaryName,
             source: sourceTok.value,
             span: spanFrom(startTok),
         };
     }
     function parseComponent() {
-        const startTok = expect("ident", "component");
+        const startTok = peek();
+        const isIsland = match("ident", "island");
+        expect("ident", "component", "Expected 'component'");
         const nameTok = expect("ident", undefined, "Expected component name");
         const props = [];
         if (match("punct", "(")) {
@@ -377,6 +486,7 @@ export function parse(source, file = "<input>") {
         const endTok = expect("punct", "}", `Expected '}' to close component '${nameTok.value}'`);
         return {
             name: nameTok.value,
+            isIsland,
             props,
             states,
             deriveds,

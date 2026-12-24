@@ -2,10 +2,13 @@
 
 HPixel files use the `.hp` extension and compile to zero-Virtual-DOM JavaScript, scoped CSS, and HTML.
 
-## 1. Imports
+## 1. Imports (HPixel & JS/NPM)
 
 ```hp
 import Badge from "./Badge.hp"
+import { formatDate } from "./utils.js"
+import dayjs from "dayjs"
+import * as Icons from "lucide"
 ```
 
 ## 2. Components
@@ -63,16 +66,33 @@ CSS inside `style { ... }` is automatically scoped to the component using a dete
 
 ## 5.1 Gradual Type Annotations
 
-Optional `: type` annotations on props, `state`, `derived`, and `fn` parameters/returns are checked at compile time and stripped from emitted JS:
+Optional `: type` annotations and `type` / `interface` definitions are checked at compile time and stripped from emitted JS:
 
 ```hp
+interface Task {
+  id: number
+  title: string
+}
+
 component Counter(step: number = 1) {
   state count: number = 0
+  state tasks: Task[] = [{ id: 1, title: "Ready" }]
   derived label: string = "Count: " + count
   fn add(delta: number): number {
     count += delta
     return count
   }
+}
+```
+
+## 5.2 Islands & Partial Hydration
+
+Mark interactive components with `island component` and build with `--ssg --islands`:
+
+```hp
+island component Counter(step: number = 1) {
+  state count: number = 0
+  view { button(on:click = count += step) { "{count}" } }
 }
 ```
 

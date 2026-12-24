@@ -371,6 +371,24 @@ export function $mount(componentFn, target, props = {}) {
   };
 }
 
+export function $hydrateIslands(registry = {}) {
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return [];
+  const hosts = document.querySelectorAll("[data-hp-island]");
+  const cleanups = [];
+  for (const host of hosts) {
+    const name = host.getAttribute("data-hp-island");
+    const comp = name ? registry[name] : null;
+    if (typeof comp !== "function") continue;
+    let props = {};
+    const rawProps = host.getAttribute("data-hp-props");
+    if (rawProps) {
+      try { props = JSON.parse(rawProps); } catch {}
+    }
+    cleanups.push($mount(comp, host, props));
+  }
+  return cleanups;
+}
+
 // --- Async Resources & Await ---
 export function $resource(fetcher) {
   const status = $state("pending");
