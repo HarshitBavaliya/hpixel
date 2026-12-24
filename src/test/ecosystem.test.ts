@@ -124,4 +124,6 @@ test("gj-bridge generates live GujaratiLang server script and RPC client", () =>
   assert.ok(rpc.includes("createGjClient"));
   assert.ok(rpc.includes("/api/state/set"));
   assert.ok(rpc.includes("streamChat"));
+  assert.ok(rpc.includes("subscribeStore"));
+  assert.ok(rpc.includes("/ws/hpixel"));
 });

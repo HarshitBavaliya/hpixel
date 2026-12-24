@@ -17,11 +17,11 @@ export function generateGujaratiBridgeScript(options: GjBridgeOptions): string {
   const liveWaitMs = options.liveWaitMs ?? 25;
   const relDist = options.distDir.replace(/\\/g, "/");
 
-  return `// Auto-generated HPixel <-> GujaratiLang v5.8.0 Bridge Check
+  return `// Auto-generated HPixel <-> GujaratiLang v6.0.0 Bridge Check
 // Run with: gujarati server.gj
 
 aavo
-  chhapo "=== HPixel + GujaratiLang v5.8.0 Fullstack + AI Bridge ===";
+  chhapo "=== HPixel + GujaratiLang v6.0.0 Fullstack + AI Studio Bridge ===";
   chhapo "App: ${options.appName}";
 
   server = web_server_scaffold(${port}, "127.0.0.1");
@@ -76,7 +76,8 @@ aavjo
 }
 
 export function generateGujaratiRpcClient(baseUrl = "http://127.0.0.1:8080"): string {
-  return `// Auto-generated HPixel v5.8.0 <-> GujaratiLang Reactive + AI RPC Client
+  const wsBase = baseUrl.replace(/^http:/, "ws:").replace(/^https:/, "wss:");
+  return `// Auto-generated HPixel v6.0.0 <-> GujaratiLang Reactive + WS + AI RPC Client
 export function createGjClient(baseUrl = ${JSON.stringify(baseUrl)}) {
   return {
     async health() {
@@ -113,9 +114,34 @@ export function createGjClient(baseUrl = ${JSON.stringify(baseUrl)}) {
     async streamChat(prompt, onToken) {
       const res = await fetch(\`\${baseUrl}/api/ai/stream?prompt=\${encodeURIComponent(prompt || "Namaste")}\`);
       if (!res.ok) throw new Error(\`GujaratiLang AI stream failed: \${res.status}\`);
+      if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let full = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          full += chunk;
+          if (onToken) onToken(chunk);
+        }
+        return full;
+      }
       const txt = await res.text();
       if (onToken) onToken(txt);
       return txt;
+    },
+    subscribeStore(storeName, onDelta, onError) {
+      const wsUrl = \`${wsBase}/ws/hpixel?store=\${encodeURIComponent(storeName || "default")}\`;
+      if (typeof WebSocket !== "undefined") {
+        const ws = new WebSocket(wsUrl);
+        ws.onmessage = (ev) => {
+          try { onDelta(JSON.parse(String(ev.data))); } catch { onDelta({ raw: ev.data }); }
+        };
+        if (onError) ws.onerror = onError;
+        return () => ws.close();
+      }
+      return () => {};
     },
     async getLeaderboard() {
       const res = await fetch(\`\${baseUrl}/api/rpc/leaderboard\`, { method: "POST", body: "{}" });
