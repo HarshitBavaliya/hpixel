@@ -219,7 +219,8 @@ test("parser and codegen support keyed for loops (by keyExpr) and persistent Guj
   assert.equal(forNode.keyExpr, "row.id");
 
   const liveGj = generateGujaratiLiveServerScript("App", 8080);
-  assert.ok(liveGj.includes("ub_serve_multi(8080"));
+  assert.ok(liveGj.includes("hpixel_serve(8080"));
   const rpc = generateGujaratiRpcClient("http://127.0.0.1:8080");
-  assert.ok(rpc.includes("/api/progress/save"));
+  assert.ok(rpc.includes("/api/state/set"));
+  assert.ok(rpc.includes("/api/ai/stream"));
 });

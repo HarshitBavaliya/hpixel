@@ -119,7 +119,9 @@ test("ssg discovers static routes and prerenders HTML + scoped styles for site/A
 test("gj-bridge generates live GujaratiLang server script and RPC client", () => {
   const gj = generateGujaratiBridgeScript({ appName: "Site", distDir: ".", port: 8080 });
   assert.ok(gj.includes("http_live_serve_once"));
+  assert.ok(gj.includes("hpixel_parse_meta"));
   const rpc = generateGujaratiRpcClient("http://127.0.0.1:8080");
   assert.ok(rpc.includes("createGjClient"));
-  assert.ok(rpc.includes("/api/progress/save"));
+  assert.ok(rpc.includes("/api/state/set"));
+  assert.ok(rpc.includes("streamChat"));
 });
